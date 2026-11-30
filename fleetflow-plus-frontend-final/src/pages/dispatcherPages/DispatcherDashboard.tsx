@@ -66,7 +66,7 @@ export default function DispatcherDashboard() {
             <Metric
               label="Delivery revenue"
               value={money(d.summary.revenue)}
-              detail="Lifetime delivery revenue, not salary"
+              detail="Lifetime delivery revenue"
             />
           </Box>
           {d.finance && (
@@ -84,12 +84,12 @@ export default function DispatcherDashboard() {
               <Metric
                 label="Platform fees / GST"
                 value={`${money(d.finance.platform)} / ${money(d.finance.tax)}`}
-                detail="Separate amounts, not delivery revenue"
+                detail="Separate amounts (GST)"
               />
               <Metric
                 label="Driver tips"
                 value={money(d.tips)}
-                detail="Passed to drivers, not dispatcher revenue"
+                detail="Passed to drivers"
               />
             </Box>
           )}

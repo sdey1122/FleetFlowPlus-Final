@@ -34,7 +34,7 @@ export default function LoginModal() {
 
             modal.pending(null);
             modal.close();
-            toast.success(`Welcome back, ${r.user.name}.`);
+            toast.success(`Welcome, ${r.user.name}.`);
           } catch (e) {
             const a = apiError(e);
             if (a.code === "EMAIL_NOT_VERIFIED") {

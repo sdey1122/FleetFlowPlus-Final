@@ -162,7 +162,6 @@ export default function CustomerDashboard() {
           component={Link}
           to="/customer/book-shipment"
           variant="contained"
-          endIcon={<ArrowUpRight size={18} />}
         >
           New shipment
         </Button>
