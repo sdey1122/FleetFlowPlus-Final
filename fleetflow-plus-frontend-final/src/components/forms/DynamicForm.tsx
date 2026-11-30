@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import FeedbackAlert from "../common/FeedbackAlert";
 import { useState } from "react";
 import { useForm, Controller, type Resolver } from "react-hook-form";
@@ -24,6 +25,7 @@ export default function DynamicForm({
   onSubmit,
   submitLabel,
   extra,
+  feedbackMode = "default",
 }: IDynamicFormProps) {
   const {
     control,
@@ -48,7 +50,8 @@ export default function DynamicForm({
           await onSubmit(v);
         } catch (e) {
           const a = apiError(e);
-          setGlobal(a.message);
+          if (feedbackMode === "toast") toast.error(a.message);
+          else setGlobal(a.message);
           if (Array.isArray(a.details))
             for (const d of a.details) {
               if (

@@ -6,7 +6,7 @@ import { useAuthModal } from "../../hooks/useAuthModal";
 import { useAppSelector } from "../../hooks/useAppSelector";
 import { useCountdown } from "../../hooks/useCountdown";
 import { Typography } from "@mui/material";
-import { feedback } from "../../services/helper/feedback";
+import { toast } from "sonner";
 import ModalLink from "./ModalLink";
 export default function ResetPasswordModal() {
   const authActions=useAuthWorkflows();
@@ -15,7 +15,7 @@ export default function ResetPasswordModal() {
   const left = useCountdown(resetExpiresAt);
   return (
     <>
-      <DynamicForm
+      <DynamicForm feedbackMode="toast"
         fields={[email, otp, password, confirm]}
         schema={resetSchema}
         initial={{
@@ -41,7 +41,7 @@ export default function ResetPasswordModal() {
           });
 
           modal.reset("", 0);
-          feedback.success("Password updated. Sign in with your new password.");
+          toast.success("Password updated. Sign in with your new password.");
           modal.open("login");
         }}
       />

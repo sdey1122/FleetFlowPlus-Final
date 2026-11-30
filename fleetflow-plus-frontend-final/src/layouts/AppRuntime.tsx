@@ -1,4 +1,4 @@
-import { cancelConfirmations } from "../services/helper/feedback";
+import { cancelConfirmations, clearFeedback, isDashboardPath } from "../services/helper/feedback";
 import { lazy, Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Box } from "@mui/material";
@@ -11,7 +11,10 @@ export default function AppRuntime() {
   useSessionBootstrap();
   useSocket();
   const { pathname } = useLocation();
-  useEffect(() => { cancelConfirmations(); }, [pathname]);
+  useEffect(() => {
+    if (isDashboardPath(pathname)) cancelConfirmations();
+    else clearFeedback();
+  }, [pathname]);
   const active = useAppSelector((s) => s.modal.active);
   return (
     <>

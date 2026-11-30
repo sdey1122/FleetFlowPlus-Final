@@ -33,7 +33,7 @@ import { colors as c } from "../theme/palette";
 import { useAppSelector } from "../hooks/useAppSelector";
 import { useAuthWorkflows } from "../hooks/useWorkflowApi";
 import { apiError } from "../services/helper/errors";
-import { feedback } from "../services/helper/feedback";
+import { toast } from "sonner";
 const links = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
 ];
@@ -51,9 +51,9 @@ export default function AdminLayout() {
       await authActions.logout();
 
       navigate("/");
-      feedback.success("Signed out successfully.");
+      toast.success("Signed out successfully.");
     } catch (e) {
-      feedback.error(apiError(e).message);
+      toast.error(apiError(e).message);
     } finally {
       setBusy(false);
     }

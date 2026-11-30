@@ -5,7 +5,7 @@ import { useAuthWorkflows } from "../../hooks/useWorkflowApi";
 import { useAuthModal } from "../../hooks/useAuthModal";
 import { useAppSelector } from "../../hooks/useAppSelector";
 import { apiError } from "../../services/helper/errors";
-import { feedback } from "../../services/helper/feedback";
+import { toast } from "sonner";
 import ModalLink from "./ModalLink";
 import { Box } from "@mui/material";
 export default function LoginModal() {
@@ -14,7 +14,7 @@ export default function LoginModal() {
   const pending = useAppSelector((s) => s.modal.pending);
   return (
     <>
-      <DynamicForm
+      <DynamicForm feedbackMode="toast"
         fields={[email, loginPassword]}
         schema={loginSchema}
         initial={{ email: pending?.email || "", password: "" }}
@@ -33,7 +33,7 @@ export default function LoginModal() {
 
             modal.pending(null);
             modal.close();
-            feedback.success(`Welcome back, ${r.user.name}.`);
+            toast.success(`Welcome back, ${r.user.name}.`);
           } catch (e) {
             const a = apiError(e);
             if (a.code === "EMAIL_NOT_VERIFIED") {

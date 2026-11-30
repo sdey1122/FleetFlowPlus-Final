@@ -4,14 +4,14 @@ import { registerSchema } from "../../services/validation/schemas";
 import { useAuthWorkflows } from "../../hooks/useWorkflowApi";
 import { useAuthModal } from "../../hooks/useAuthModal";
 import type { IRegister } from "../../types/interface/IRegister";
-import { feedback } from "../../services/helper/feedback";
+import { toast } from "sonner";
 import ModalLink from "./ModalLink";
 export default function RegisterModal() {
   const authActions = useAuthWorkflows();
   const modal = useAuthModal();
   return (
     <>
-      <DynamicForm
+      <DynamicForm feedbackMode="toast"
         fields={registerFields}
         schema={registerSchema}
         initial={{
@@ -36,9 +36,9 @@ export default function RegisterModal() {
                 ? Number(import.meta.env.VITE_OTP_COOLDOWN || 60) * 1000
                 : 0),
           });
-          if (r.otpSent) feedback.success("Check your email for the code.");
+          if (r.otpSent) toast.success("Check your email for the code.");
           else
-            feedback.error(
+            toast.error(
               "Account created, but email delivery failed. Request a new code.",
             );
           modal.open("verify");

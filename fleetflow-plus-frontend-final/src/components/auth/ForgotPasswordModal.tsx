@@ -3,14 +3,14 @@ import { email } from "./fields";
 import { forgotSchema } from "../../services/validation/schemas";
 import { useAuthWorkflows } from "../../hooks/useWorkflowApi";
 import { useAuthModal } from "../../hooks/useAuthModal";
-import { feedback } from "../../services/helper/feedback";
+import { toast } from "sonner";
 import ModalLink from "./ModalLink";
 export default function ForgotPasswordModal() {
   const authActions = useAuthWorkflows();
   const modal = useAuthModal();
   return (
     <>
-      <DynamicForm
+      <DynamicForm feedbackMode="toast"
         fields={[email]}
         schema={forgotSchema}
         initial={{ email: "" }}
@@ -20,7 +20,7 @@ export default function ForgotPasswordModal() {
           const r = await authActions.forgot(v.email);
           modal.reset(v.email, started + r.expiresIn * 1000);
           modal.open("reset");
-          feedback.success(
+          toast.success(
             "If the account is eligible, a reset code will arrive shortly.",
           );
         }}

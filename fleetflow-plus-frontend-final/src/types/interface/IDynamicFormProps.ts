@@ -8,4 +8,5 @@ export interface IDynamicFormProps {
   onSubmit: (values: Record<string, string>) => Promise<void>;
   submitLabel: string;
   extra?: ReactNode;
+  feedbackMode?: "toast" | "default";
 }

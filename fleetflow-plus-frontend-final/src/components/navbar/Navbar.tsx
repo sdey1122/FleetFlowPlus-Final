@@ -28,7 +28,7 @@ import { roleLabels, dashboardPath } from "../../constants/roles";
 import { useAuthWorkflows } from "../../hooks/useWorkflowApi";
 import { apiError } from "../../services/helper/errors";
 import { colors as c } from "../../theme/palette";
-import { feedback } from "../../services/helper/feedback";
+import { toast } from "sonner";
 export default function Navbar() {
   const authActions=useAuthWorkflows();
   const { user, status } = useAppSelector((s) => s.auth);
@@ -54,9 +54,9 @@ export default function Navbar() {
 
       setAccount(null);
       navigate("/");
-      feedback.success("Signed out successfully.");
+      toast.success("Signed out successfully.");
     } catch (e) {
-      feedback.error(apiError(e).message);
+      toast.error(apiError(e).message);
     } finally {
       setBusy(false);
     }
@@ -136,8 +136,15 @@ export default function Navbar() {
           <>
             <Button
               aria-label="Account menu"
+              disableRipple
+              disableFocusRipple
               onClick={(e) => setAccount(e.currentTarget)}
-              sx={{ color: c.ink, p: 0.5, minWidth: 0, flexShrink: 0, gap: 1 }}
+              sx={{
+                color: c.ink, p: 0.5, minWidth: 0, flexShrink: 0, gap: 1,
+                bgcolor: "transparent", boxShadow: "none", transition: "none",
+                "&:hover, &:active": { bgcolor: "transparent", boxShadow: "none" },
+                "&.Mui-focusVisible": { bgcolor: "transparent", boxShadow: "none", outline: `2px solid ${c.deep}`, outlineOffset: 2 },
+              }}
             >
               <Avatar
                 src={user.profileImage || undefined}

@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 type FeedbackKind = "success" | "error" | "warning" | "info" | "confirm";
 export interface FeedbackItem { id: number; kind: FeedbackKind; message: string; title?: string; settle?: (accepted: boolean) => void }
 let nextId = 0;
@@ -16,11 +17,22 @@ export function dismissFeedback(id: number, accepted = false) {
   if (!item) return;
   items = items.filter(value => value.id !== id); emit(); item.settle?.(accepted);
 }
+// Public pages use Sonner; operational dashboard messages retain their dialogs.
+export const isDashboardPath = (pathname: string) => /^\/(customer|dispatcher|driver|admin)(?:\/|$)/i.test(pathname);
+type MessageKind = Exclude<FeedbackKind, "confirm">;
+function notify(kind: MessageKind, message: string) {
+  if (!message.trim()) return;
+  if (typeof window !== "undefined" && !isDashboardPath(window.location.pathname)) {
+    toast[kind](message);
+    return;
+  }
+  enqueue(kind, message);
+}
 export const feedback = {
-  success: (message: string) => enqueue("success", message),
-  error: (message: string) => enqueue("error", message),
-  warning: (message: string) => enqueue("warning", message),
-  info: (message: string) => enqueue("info", message),
+  success: (message: string) => notify("success", message),
+  error: (message: string) => notify("error", message),
+  warning: (message: string) => notify("warning", message),
+  info: (message: string) => notify("info", message),
 };
 export const confirmModal = (message: string, title = "Confirm action") => new Promise<boolean>(resolve => enqueue("confirm", message, title, resolve));
 

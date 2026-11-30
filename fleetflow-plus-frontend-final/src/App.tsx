@@ -1,6 +1,7 @@
 import { Provider } from "react-redux";
 import { RouterProvider } from "react-router-dom";
 import { ThemeProvider, CssBaseline } from "@mui/material";
+import { Toaster } from "sonner";
 import FeedbackModal from "./components/common/FeedbackModal";
 import { store } from "./redux/store";
 import { router } from "./routes/AppRoutes";
@@ -18,6 +19,15 @@ export default function App() {
         <ErrorBoundary>
           <RouterProvider router={router} />
         </ErrorBoundary>
+        <Toaster
+          position="top-right"
+          richColors
+          closeButton
+          duration={4000}
+          offset={{ top: 15, right: 20 }}
+          mobileOffset={{ top: 12, right: 12, left: 12 }}
+          visibleToasts={3}
+        />
         <FeedbackModal />
       </ThemeProvider>
     </Provider>
