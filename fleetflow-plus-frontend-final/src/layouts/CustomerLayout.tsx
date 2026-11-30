@@ -42,7 +42,7 @@ const links = [
   { to: "/customer/profile", label: "My account", icon: UserRound },
 ];
 export default function CustomerLayout() {
-  const authActions=useAuthWorkflows();
+  const authActions = useAuthWorkflows();
   const user = useAppSelector((s) => s.auth.user);
 
   const navigate = useNavigate();

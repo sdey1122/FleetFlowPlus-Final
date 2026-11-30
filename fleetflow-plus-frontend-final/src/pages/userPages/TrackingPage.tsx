@@ -17,14 +17,20 @@ import { statusLabel, dateTime } from "../../constants/shipment";
 export default function TrackingPage() {
   const [value, setValue] = useState(""),
     [query, setQuery] = useState("");
-  const q = useCustomerData(fetchShipmentOrders, { page: 0, limit: 10, search: query, payment: "all" });
+  const q = useCustomerData(fetchShipmentOrders, {
+    page: 0,
+    limit: 10,
+    search: query,
+    payment: "all",
+  });
   return (
     <Box sx={{ display: "grid", gap: 3 }}>
       <Typography variant="h4" fontWeight={850}>
         Track your shipment
       </Typography>
       <Alert severity="info">
-        Open a shipment to view its live driver location, recorded stops and delivery progress. Location updates depend on the driver sharing GPS.
+        Open a shipment to view its live driver location, recorded stops and
+        delivery progress. Location updates depend on the driver sharing GPS.
       </Alert>
       <Paper variant="outlined" sx={{ p: 3, display: "grid", gap: 2 }}>
         <Box
@@ -45,7 +51,11 @@ export default function TrackingPage() {
             Find shipment
           </Button>
         </Box>
-        {q.error && <FeedbackAlert background severity="error">{q.error}</FeedbackAlert>}
+        {q.error && (
+          <FeedbackAlert background severity="error">
+            {q.error}
+          </FeedbackAlert>
+        )}
         {q.loading && <Typography>Loading shipments…</Typography>}
         {q.data?.items.map((o) => (
           <Paper
@@ -68,7 +78,17 @@ export default function TrackingPage() {
                 {dateTime(o.createdAt)} IST
               </Typography>
             </Box>
-            <Chip size="small" color={o.status==="delivery_failed"?"error":o.status==="delivered"?"success":"default"} label={statusLabel(o.status, o.deliveryTiming)} />
+            <Chip
+              size="small"
+              color={
+                o.status === "delivery_failed"
+                  ? "error"
+                  : o.status === "delivered"
+                    ? "success"
+                    : "default"
+              }
+              label={statusLabel(o.status, o.deliveryTiming)}
+            />
             <Button component={Link} to={`/customer/orders/${o.id}`}>
               View progress
             </Button>

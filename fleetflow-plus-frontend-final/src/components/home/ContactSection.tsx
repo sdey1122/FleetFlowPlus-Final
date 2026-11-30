@@ -8,7 +8,7 @@ import { feedback } from "../../services/helper/feedback";
 import { useState } from "react";
 import { colors as c } from "../../theme/palette";
 export default function ContactSection() {
-  const dispatch=useAppDispatch();
+  const dispatch = useAppDispatch();
   const [revision, setRevision] = useState(0);
   return (
     <Box

@@ -1,5 +1,5 @@
-import type { IFuelPlan } from './IFuelPlan';
+import type { IFuelPlan } from "./IFuelPlan";
 export interface IRoadFuelPlan extends IFuelPlan {
-    deadheadKm: number;
-    shipmentKm: number;
+  deadheadKm: number;
+  shipmentKm: number;
 }

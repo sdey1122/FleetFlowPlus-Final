@@ -16,4 +16,10 @@ export const dateTime = (date: string) =>
     timeStyle: "short",
   });
 export const statusLabel = (s: string, timing?: "early" | "normal") =>
-  s === "delivered" && timing === "early" ? "Delivered ahead of schedule" : s === "driver_assigned" ? "Assigned — preparing for departure" : s === "delivery_review" ? "Handover confirmed — awaiting approval" : s.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase());
+  s === "delivered" && timing === "early"
+    ? "Delivered ahead of schedule"
+    : s === "driver_assigned"
+      ? "Assigned — preparing for departure"
+      : s === "delivery_review"
+        ? "Handover confirmed — awaiting approval"
+        : s.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase());

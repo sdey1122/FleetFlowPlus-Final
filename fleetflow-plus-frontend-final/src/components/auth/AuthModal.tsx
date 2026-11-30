@@ -20,14 +20,10 @@ const views = {
   reset: lazy(() => import("./ResetPasswordModal")),
 };
 const copy = {
-  login: [
-    "WELCOME BACK",
-    "Good to see you.",
-    "Sign in to continue your journey.",
-  ],
+  login: ["WELCOME", "Good to see you.", "Sign in to continue your journey."],
   register: [
     "YOUR NEXT MOVE",
-    "Let’s get moving.",
+    "Let's get moving.",
     "Create your FleetFlow Plus account.",
   ],
   verify: [
@@ -37,7 +33,7 @@ const copy = {
   ],
   forgot: [
     "ACCOUNT SECURITY",
-    "Let’s recover access.",
+    "Let's recover access.",
     "Enter your registered email address.",
   ],
   reset: [

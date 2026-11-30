@@ -23,15 +23,25 @@ const Orders = lazy(() => import("../pages/userPages/OrderHistoryPage"));
 const Detail = lazy(() => import("../pages/userPages/OrderDetailPage"));
 const Tracking = lazy(() => import("../pages/userPages/TrackingPage"));
 const Profile = lazy(() => import("../pages/userPages/CustomerProfilePage"));
-const DispatcherProfile = lazy(() => import("../pages/dispatcherPages/DispatcherProfilePage"));
-const DriverProfile = lazy(() => import("../pages/driverPages/DriverProfilePage"));
-const Vehicles=lazy(()=>import('../pages/dispatcherPages/VehiclePage'));
-const Queue=lazy(()=>import('../pages/dispatcherPages/DispatchQueuePage'));
-const DispatchHistory=lazy(()=>import('../pages/dispatcherPages/DispatchHistoryPage'));
-const DispatchDetail=lazy(()=>import('../pages/dispatcherPages/DispatchDetailPage'));
-const Trips=lazy(()=>import('../pages/driverPages/DriverTripsPage'));
-const TripDetail=lazy(()=>import('../pages/driverPages/DriverTripDetailPage'));
-const Earnings=lazy(()=>import('../pages/driverPages/DriverEarningsPage'));
+const DispatcherProfile = lazy(
+  () => import("../pages/dispatcherPages/DispatcherProfilePage"),
+);
+const DriverProfile = lazy(
+  () => import("../pages/driverPages/DriverProfilePage"),
+);
+const Vehicles = lazy(() => import("../pages/dispatcherPages/VehiclePage"));
+const Queue = lazy(() => import("../pages/dispatcherPages/DispatchQueuePage"));
+const DispatchHistory = lazy(
+  () => import("../pages/dispatcherPages/DispatchHistoryPage"),
+);
+const DispatchDetail = lazy(
+  () => import("../pages/dispatcherPages/DispatchDetailPage"),
+);
+const Trips = lazy(() => import("../pages/driverPages/DriverTripsPage"));
+const TripDetail = lazy(
+  () => import("../pages/driverPages/DriverTripDetailPage"),
+);
+const Earnings = lazy(() => import("../pages/driverPages/DriverEarningsPage"));
 export const router = createBrowserRouter([
   {
     element: <AppRuntime />,
@@ -89,11 +99,13 @@ export const router = createBrowserRouter([
         children: [
           {
             element: <DriverLayout />,
-            children: [{ path: "driver/dashboard", element: <Driver /> },
+            children: [
+              { path: "driver/dashboard", element: <Driver /> },
               { path: "driver/trips", element: <Trips /> },
               { path: "driver/trips/:id", element: <TripDetail /> },
               { path: "driver/earnings", element: <Earnings /> },
-              { path: "driver/profile", element: <DriverProfile /> }],
+              { path: "driver/profile", element: <DriverProfile /> },
+            ],
           },
         ],
       },

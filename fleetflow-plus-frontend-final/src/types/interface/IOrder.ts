@@ -21,7 +21,13 @@ export interface IOrder {
   price: IPrice;
   walletUsed?: number;
   gatewayDue?: number;
-  refund?: {status: "credited"; method: "wallet"; amount: number; at: string; expiresAt?:string};
+  refund?: {
+    status: "credited";
+    method: "wallet";
+    amount: number;
+    at: string;
+    expiresAt?: string;
+  };
   gatewayOrderId?: string;
   attempts: IPaymentAttempt[];
   timeline: {

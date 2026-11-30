@@ -19,7 +19,9 @@ export async function printReceipt(id: string, paymentId: string) {
   if (!tab) throw new Error("Allow popups to open the printable receipt.");
   try {
     tab.opener = null;
-    const url = await store.dispatch(fetchReceiptUrl({ id, paymentId })).unwrap();
+    const url = await store
+      .dispatch(fetchReceiptUrl({ id, paymentId }))
+      .unwrap();
     tab.location.href = url;
     setTimeout(() => URL.revokeObjectURL(url), 300000);
   } catch (e) {

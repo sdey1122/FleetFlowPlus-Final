@@ -14,7 +14,8 @@ export default function LoginModal() {
   const pending = useAppSelector((s) => s.modal.pending);
   return (
     <>
-      <DynamicForm feedbackMode="toast"
+      <DynamicForm
+        feedbackMode="toast"
         fields={[email, loginPassword]}
         schema={loginSchema}
         initial={{ email: pending?.email || "", password: "" }}

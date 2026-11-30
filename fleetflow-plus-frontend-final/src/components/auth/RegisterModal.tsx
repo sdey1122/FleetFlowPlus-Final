@@ -11,7 +11,8 @@ export default function RegisterModal() {
   const modal = useAuthModal();
   return (
     <>
-      <DynamicForm feedbackMode="toast"
+      <DynamicForm
+        feedbackMode="toast"
         fields={registerFields}
         schema={registerSchema}
         initial={{

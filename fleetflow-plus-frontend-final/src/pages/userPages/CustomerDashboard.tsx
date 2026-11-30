@@ -74,7 +74,11 @@ export default function CustomerDashboard() {
     { length: currentYear + 2 - firstYear + 1 },
     (_, i) => currentYear + 2 - i,
   );
-  const q = useCustomerData(fetchCustomerOverview, { months, year, grouping }, 30000);
+  const q = useCustomerData(
+    fetchCustomerOverview,
+    { months, year, grouping },
+    30000,
+  );
   const s = q.data?.summary;
   const expenses = q.data?.expenses;
   const chartData =
@@ -95,14 +99,42 @@ export default function CustomerDashboard() {
       value: s ? money(s.expenses) : undefined,
       icon: Wallet,
     },
-    {label:"Tips given",value:money(q.data?.tipsGiven||0),icon:Wallet},
-    {label:"Net booked value incl. tips",value:s?money(s.expenses+(q.data?.tipsGiven||0)-(q.data?.refunds||0)):undefined,icon:Wallet},
+    { label: "Tips given", value: money(q.data?.tipsGiven || 0), icon: Wallet },
+    {
+      label: "Net booked value incl. tips",
+      value: s
+        ? money(s.expenses + (q.data?.tipsGiven || 0) - (q.data?.refunds || 0))
+        : undefined,
+      icon: Wallet,
+    },
   ];
   const walletMetrics = [
-    {label:"Wallet balance",value:q.data?.wallet?money(q.data.wallet.balance):undefined,icon:Wallet},
-    {label:"Used refund credit",value:q.data?.wallet?.usedCredit!==undefined?money(q.data.wallet.usedCredit):undefined,icon:Wallet},
-    {label:"Expired refund credit",value:q.data?.wallet?.expiredCredit!==undefined?money(q.data.wallet.expiredCredit):undefined,icon:Wallet},
-    {label:"Total refunds credited",value:q.data?money(q.data.refunds||0):undefined,icon:Wallet},
+    {
+      label: "Wallet balance",
+      value: q.data?.wallet ? money(q.data.wallet.balance) : undefined,
+      icon: Wallet,
+    },
+    {
+      label: "Used refund credit",
+      value:
+        q.data?.wallet?.usedCredit !== undefined
+          ? money(q.data.wallet.usedCredit)
+          : undefined,
+      icon: Wallet,
+    },
+    {
+      label: "Expired refund credit",
+      value:
+        q.data?.wallet?.expiredCredit !== undefined
+          ? money(q.data.wallet.expiredCredit)
+          : undefined,
+      icon: Wallet,
+    },
+    {
+      label: "Total refunds credited",
+      value: q.data ? money(q.data.refunds || 0) : undefined,
+      icon: Wallet,
+    },
   ];
   return (
     <Box sx={{ display: "grid", gap: 3 }}>
@@ -136,10 +168,13 @@ export default function CustomerDashboard() {
         </Button>
       </Box>
       {q.error && (
-        <FeedbackAlert background
+        <FeedbackAlert
+          background
           severity="warning"
           action={<Button onClick={q.refresh}>Retry</Button>}
-        >{q.error}</FeedbackAlert>
+        >
+          {q.error}
+        </FeedbackAlert>
       )}
       {q.loading && !q.data && <Loading />}
       <Box
@@ -172,16 +207,123 @@ export default function CustomerDashboard() {
           </Paper>
         ))}
       </Box>
-      <Paper variant="outlined" sx={{p:2.5,display:"grid",gap:1.5}}>
-        <Typography variant="h6" fontWeight={800}>Wallet & refund credits</Typography>
-        <Box sx={{display:"grid",gridTemplateColumns:{xs:"repeat(2,minmax(0,1fr))",lg:"repeat(4,minmax(0,1fr))"},gap:1.5}}>
-          {walletMetrics.map(m=><Box key={m.label} sx={{p:{xs:1.5,md:2},border:1,borderColor:"divider",borderRadius:2,minWidth:0,bgcolor:c.paper}}><Typography variant="body2" color="text.secondary">{m.label}</Typography><Typography variant="h6" fontWeight={850} sx={{mt:.5,overflowWrap:"anywhere"}}>{m.value??"—"}</Typography></Box>)}
+      <Paper variant="outlined" sx={{ p: 2.5, display: "grid", gap: 1.5 }}>
+        <Typography variant="h6" fontWeight={800}>
+          Wallet & refund credits
+        </Typography>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(2,minmax(0,1fr))",
+              lg: "repeat(4,minmax(0,1fr))",
+            },
+            gap: 1.5,
+          }}
+        >
+          {walletMetrics.map((m) => (
+            <Box
+              key={m.label}
+              sx={{
+                p: { xs: 1.5, md: 2 },
+                border: 1,
+                borderColor: "divider",
+                borderRadius: 2,
+                minWidth: 0,
+                bgcolor: c.paper,
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {m.label}
+              </Typography>
+              <Typography
+                variant="h6"
+                fontWeight={850}
+                sx={{ mt: 0.5, overflowWrap: "anywhere" }}
+              >
+                {m.value ?? "—"}
+              </Typography>
+            </Box>
+          ))}
         </Box>
-        <Typography variant="body2" color="text.secondary">Refund credits expire 30 days after issuance. Oldest credit is used first. Used credit includes amounts allocated to pending checkouts; expired credit is no longer available.</Typography>{q.data?.wallet?.credits?.map(c=><Typography key={c.id} variant="caption">{money(c.amount)} available · expires {dateTime(c.expiresAt)} IST</Typography>)}
-        <Divider/><Typography variant="subtitle1" fontWeight={800}>Tips & wallet activity</Typography><Typography variant="body2" color="text.secondary">{q.data?.tipCount||0} verified tips · Available wallet credit can be used for new shipments.</Typography>
-        {q.data?.recentTips?.map(t=><Box key={t.id} sx={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:1,borderBottom:"1px solid",borderColor:"divider",pb:1}}><Box><Button size="small" sx={{minHeight:30}} component={Link} to={`/customer/orders/${t.shipment}`}>View tipped shipment</Button><Typography variant="caption" display="block">{dateTime(t.paidAt)} IST · {t.paymentId}</Typography></Box><Typography fontWeight={800}>{money(t.amount)}</Typography></Box>)}
-        {q.data?.wallet?.entries.map(t=><Box key={t.id} sx={{display:"flex",justifyContent:"space-between",gap:1,flexWrap:"wrap"}}><Button size="small" sx={{minHeight:30}} component={Link} to={`/customer/orders/${t.id}`}>{t.number}</Button><Typography variant="body2">{t.used>0?`Credit used: ${money(t.used)}`:""}{t.refund?`${t.used>0?" · ":""}Refund credited: ${money(t.refund.amount)} (${dateTime(t.refund.at)} IST)`:""}</Typography></Box>)}
-        {!q.data?.recentTips?.length&&!q.data?.wallet?.entries.length&&<Typography color="text.secondary">No tips or wallet activity yet.</Typography>}
+        <Typography variant="body2" color="text.secondary">
+          Refund credits expire 30 days after issuance. Oldest credit is used
+          first. Used credit includes amounts allocated to pending checkouts;
+          expired credit is no longer available.
+        </Typography>
+        {q.data?.wallet?.credits?.map((c) => (
+          <Typography key={c.id} variant="caption">
+            {money(c.amount)} available · expires {dateTime(c.expiresAt)} IST
+          </Typography>
+        ))}
+        <Divider />
+        <Typography variant="subtitle1" fontWeight={800}>
+          Tips & wallet activity
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {q.data?.tipCount || 0} verified tips · Available wallet credit can be
+          used for new shipments.
+        </Typography>
+        {q.data?.recentTips?.map((t) => (
+          <Box
+            key={t.id}
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 1,
+              borderBottom: "1px solid",
+              borderColor: "divider",
+              pb: 1,
+            }}
+          >
+            <Box>
+              <Button
+                size="small"
+                sx={{ minHeight: 30 }}
+                component={Link}
+                to={`/customer/orders/${t.shipment}`}
+              >
+                View tipped shipment
+              </Button>
+              <Typography variant="caption" display="block">
+                {dateTime(t.paidAt)} IST · {t.paymentId}
+              </Typography>
+            </Box>
+            <Typography fontWeight={800}>{money(t.amount)}</Typography>
+          </Box>
+        ))}
+        {q.data?.wallet?.entries.map((t) => (
+          <Box
+            key={t.id}
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              gap: 1,
+              flexWrap: "wrap",
+            }}
+          >
+            <Button
+              size="small"
+              sx={{ minHeight: 30 }}
+              component={Link}
+              to={`/customer/orders/${t.id}`}
+            >
+              {t.number}
+            </Button>
+            <Typography variant="body2">
+              {t.used > 0 ? `Credit used: ${money(t.used)}` : ""}
+              {t.refund
+                ? `${t.used > 0 ? " · " : ""}Refund credited: ${money(t.refund.amount)} (${dateTime(t.refund.at)} IST)`
+                : ""}
+            </Typography>
+          </Box>
+        ))}
+        {!q.data?.recentTips?.length && !q.data?.wallet?.entries.length && (
+          <Typography color="text.secondary">
+            No tips or wallet activity yet.
+          </Typography>
+        )}
       </Paper>
       <Box
         sx={{
@@ -402,7 +544,12 @@ export default function CustomerDashboard() {
           <Typography variant="h6" fontWeight={800}>
             Recent orders
           </Typography>
-          <Button component={Link} to="/customer/orders" size="small" sx={{minHeight:32,px:1.5}}>
+          <Button
+            component={Link}
+            to="/customer/orders"
+            size="small"
+            sx={{ minHeight: 32, px: 1.5 }}
+          >
             View all
           </Button>
         </Box>
@@ -432,8 +579,15 @@ export default function CustomerDashboard() {
                 {dateTime(o.createdAt)} IST
               </Typography>
             </Box>
-            <Chip size="small" label={statusLabel(o.status, o.deliveryTiming)} />
-            <Chip size="small" variant="outlined" label={`Payment: ${statusLabel(o.paymentStatus)}`} />
+            <Chip
+              size="small"
+              label={statusLabel(o.status, o.deliveryTiming)}
+            />
+            <Chip
+              size="small"
+              variant="outlined"
+              label={`Payment: ${statusLabel(o.paymentStatus)}`}
+            />
             <Typography fontWeight={800}>{money(o.price.total)}</Typography>
           </Box>
         ))}

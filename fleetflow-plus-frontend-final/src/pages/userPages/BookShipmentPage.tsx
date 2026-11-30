@@ -62,10 +62,38 @@ const fields: IFormField[] = [
     options: goodsOptions,
   },
   { name: "description", label: "Describe the goods", kind: "text" },
-  { name: "weight", label: "Actual weight (kg, maximum 100)", kind: "number", min:0.01,max:100,helperText:"Actual and chargeable weight ≤ 100 kg" },
-  { name: "length", label: "Length (cm)", kind: "number", min:0.01,max:250,helperText:"Maximum 250 cm" },
-  { name: "width", label: "Width (cm)", kind: "number", min:0.01,max:250,helperText:"Maximum 250 cm" },
-  { name: "height", label: "Height (cm)", kind: "number", min:0.01,max:250,helperText:"Maximum 250 cm" },
+  {
+    name: "weight",
+    label: "Actual weight (kg, maximum 100)",
+    kind: "number",
+    min: 0.01,
+    max: 100,
+    helperText: "Actual and chargeable weight ≤ 100 kg",
+  },
+  {
+    name: "length",
+    label: "Length (cm)",
+    kind: "number",
+    min: 0.01,
+    max: 250,
+    helperText: "Maximum 250 cm",
+  },
+  {
+    name: "width",
+    label: "Width (cm)",
+    kind: "number",
+    min: 0.01,
+    max: 250,
+    helperText: "Maximum 250 cm",
+  },
+  {
+    name: "height",
+    label: "Height (cm)",
+    kind: "number",
+    min: 0.01,
+    max: 250,
+    helperText: "Maximum 250 cm",
+  },
   {
     name: "instructions",
     label: "Special instructions (optional)",
@@ -73,7 +101,7 @@ const fields: IFormField[] = [
   },
 ];
 export default function BookShipmentPage() {
-  const writes=useShipmentWorkflows();
+  const writes = useShipmentWorkflows();
   const user = useAppSelector((s) => s.auth.user)!;
   const loc = useLocation();
   const navigate = useNavigate();
@@ -108,12 +136,17 @@ export default function BookShipmentPage() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [quote]);
-  const wallet=useCustomerData(fetchWallet, undefined, 30000);
-  const [useWallet,setUseWallet]=useState(false);
+  const wallet = useCustomerData(fetchWallet, undefined, 30000);
+  const [useWallet, setUseWallet] = useState(false);
   const selected = quote?.prices.find((p) => p.tier === tier);
-  const total=selected?.total||0;
-  const requestedWallet=useWallet?Math.min(total,wallet.data?.balance||0):0;
-  const walletUsed=total-requestedWallet>0&&total-requestedWallet<100?Math.max(0,total-100):requestedWallet;
+  const total = selected?.total || 0;
+  const requestedWallet = useWallet
+    ? Math.min(total, wallet.data?.balance || 0)
+    : 0;
+  const walletUsed =
+    total - requestedWallet > 0 && total - requestedWallet < 100
+      ? Math.max(0, total - 100)
+      : requestedWallet;
   const expired = !!quote && Date.parse(quote.expiresAt) <= now;
   const checkout = async () => {
     if (!quote) return;
@@ -145,14 +178,8 @@ export default function BookShipmentPage() {
         </Typography>
       </Box>
       <Stack direction="row" spacing={1} flexWrap="wrap">
-        <Chip
-          label="Route & parcel"
-          color={!quote ? "primary" : "default"}
-        />
-        <Chip
-          label="Service & quote"
-          color={quote ? "primary" : "default"}
-        />
+        <Chip label="Route & parcel" color={!quote ? "primary" : "default"} />
+        <Chip label="Service & quote" color={quote ? "primary" : "default"} />
         <Chip label="Payment" />
       </Stack>
       {error && <FeedbackAlert severity="error">{error}</FeedbackAlert>}
@@ -348,14 +375,50 @@ export default function BookShipmentPage() {
             </Typography>
             {selected && <PriceBreakdown price={selected} />}
             <Divider />
-            <FormControlLabel control={<Checkbox checked={useWallet} disabled={!wallet.data?.balance||busy} onChange={e=>setUseWallet(e.target.checked)}/>} label={`Apply refund credit (${money(wallet.data?.balance||0)} available)`}/>
-            <Typography variant="caption">Refund credits expire individually after 30 days, with no refund of unused credit. {wallet.data?.nextExpiry?`Next expiry: ${dateTime(wallet.data.nextExpiry)} IST.`:""}</Typography>
-            {wallet.error&&<Alert severity="warning">Wallet balance unavailable. Refresh before applying credit.</Alert>}
-            <Typography variant="body2">Refund credit applied: {money(walletUsed)}</Typography>
-            <Typography fontWeight={850}>Amount due: {money(total-walletUsed)}</Typography>
-            {useWallet&&walletUsed!==requestedWallet&&<Typography variant="caption">At least ₹1 must remain for a nonzero Razorpay payment.</Typography>}
-            {walletUsed>0&&<Typography variant="caption">Credit is applied to this order when placed. If payment is incomplete, retry the same order from history.</Typography>}
-            {useWallet&&total>0&&total===walletUsed&&<Alert severity="success">Fully covered by wallet. No external payment required.</Alert>}
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={useWallet}
+                  disabled={!wallet.data?.balance || busy}
+                  onChange={(e) => setUseWallet(e.target.checked)}
+                />
+              }
+              label={`Apply refund credit (${money(wallet.data?.balance || 0)} available)`}
+            />
+            <Typography variant="caption">
+              Refund credits expire individually after 30 days, with no refund
+              of unused credit.{" "}
+              {wallet.data?.nextExpiry
+                ? `Next expiry: ${dateTime(wallet.data.nextExpiry)} IST.`
+                : ""}
+            </Typography>
+            {wallet.error && (
+              <Alert severity="warning">
+                Wallet balance unavailable. Refresh before applying credit.
+              </Alert>
+            )}
+            <Typography variant="body2">
+              Refund credit applied: {money(walletUsed)}
+            </Typography>
+            <Typography fontWeight={850}>
+              Amount due: {money(total - walletUsed)}
+            </Typography>
+            {useWallet && walletUsed !== requestedWallet && (
+              <Typography variant="caption">
+                At least ₹1 must remain for a nonzero Razorpay payment.
+              </Typography>
+            )}
+            {walletUsed > 0 && (
+              <Typography variant="caption">
+                Credit is applied to this order when placed. If payment is
+                incomplete, retry the same order from history.
+              </Typography>
+            )}
+            {useWallet && total > 0 && total === walletUsed && (
+              <Alert severity="success">
+                Fully covered by wallet. No external payment required.
+              </Alert>
+            )}
             <Typography variant="caption">
               Quote expires {dateTime(quote.expiresAt)} IST.
             </Typography>
@@ -370,7 +433,11 @@ export default function BookShipmentPage() {
               endIcon={<ArrowRight size={17} />}
               onClick={checkout}
             >
-              {busy ? "Preparing…" : total>0&&total===walletUsed ? "Place order with wallet" : "Place order & continue to payment"}
+              {busy
+                ? "Preparing…"
+                : total > 0 && total === walletUsed
+                  ? "Place order with wallet"
+                  : "Place order & continue to payment"}
             </Button>
           </Paper>
         </Box>

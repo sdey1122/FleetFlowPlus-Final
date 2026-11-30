@@ -39,9 +39,9 @@ export default function CustomerReceiptConfirmation({
         disabled={action.busy}
         onClick={async () => {
           if (
-            !await confirmModal(
+            !(await confirmModal(
               "Confirm that you have actually received your parcel?",
-            )
+            ))
           )
             return;
           const ok = await action.run(
@@ -53,7 +53,9 @@ export default function CustomerReceiptConfirmation({
       >
         I received my parcel
       </Button>
-      {action.error && <FeedbackAlert severity="error">{action.error}</FeedbackAlert>}
+      {action.error && (
+        <FeedbackAlert severity="error">{action.error}</FeedbackAlert>
+      )}
     </Paper>
   );
 }

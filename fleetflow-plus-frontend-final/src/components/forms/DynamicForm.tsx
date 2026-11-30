@@ -107,7 +107,9 @@ export default function DynamicForm({
                       : "password"
                     : f.kind === "email"
                       ? "email"
-                      : f.kind === "number" ? "number" : "text"
+                      : f.kind === "number"
+                        ? "number"
+                        : "text"
                 }
                 error={!!fieldState.error}
                 helperText={fieldState.error?.message || f.helperText}
@@ -141,7 +143,15 @@ export default function DynamicForm({
                           ),
                         },
                       }
-                    : f.kind === "number" ? {htmlInput:{min:f.min,max:f.max,step:f.step??"any"}} : undefined
+                    : f.kind === "number"
+                      ? {
+                          htmlInput: {
+                            min: f.min,
+                            max: f.max,
+                            step: f.step ?? "any",
+                          },
+                        }
+                      : undefined
                 }
               >
                 {f.options?.map((o) => (

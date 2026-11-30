@@ -1,6 +1,6 @@
-import type { ITip } from './ITip';
+import type { ITip } from "./ITip";
 export interface ITipCheckout {
-    tip: ITip;
-    key: string;
-    gatewayOrderId?: string;
+  tip: ITip;
+  key: string;
+  gatewayOrderId?: string;
 }

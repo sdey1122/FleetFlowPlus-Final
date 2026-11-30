@@ -1,5 +1,8 @@
 import { loginUser, logoutUser, resetPassword } from "../thunks/authThunks";
-import { updateAccountProfile, verifyAccountEmailChange } from "../thunks/profileThunks";
+import {
+  updateAccountProfile,
+  verifyAccountEmailChange,
+} from "../thunks/profileThunks";
 import { updateCustomerProfile } from "../thunks/shipmentThunks";
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { IUser } from "../../types/interface/IUser";
@@ -31,16 +34,26 @@ const slice = createSlice({
       if (!s.user) s.status = "unavailable";
     },
   },
-  extraReducers: builder => {
+  extraReducers: (builder) => {
     builder.addCase(loginUser.fulfilled, (s, a) => {
       s.user = a.payload.user;
       s.accessToken = a.payload.accessToken;
       s.status = "authenticated";
     });
-    builder.addCase(logoutUser.fulfilled, () => ({ user: null, accessToken: null, status: "guest" } as IAuthState));
-    builder.addCase(resetPassword.fulfilled, () => ({ user: null, accessToken: null, status: "guest" } as IAuthState));
-    builder.addCase(updateAccountProfile.fulfilled, (s, a) => { if (s.user?.id === a.payload.id) s.user = a.payload; });
-    builder.addCase(verifyAccountEmailChange.fulfilled, (s, a) => { if (s.user?.id === a.payload.id) s.user = a.payload; });
+    builder.addCase(
+      logoutUser.fulfilled,
+      () => ({ user: null, accessToken: null, status: "guest" }) as IAuthState,
+    );
+    builder.addCase(
+      resetPassword.fulfilled,
+      () => ({ user: null, accessToken: null, status: "guest" }) as IAuthState,
+    );
+    builder.addCase(updateAccountProfile.fulfilled, (s, a) => {
+      if (s.user?.id === a.payload.id) s.user = a.payload;
+    });
+    builder.addCase(verifyAccountEmailChange.fulfilled, (s, a) => {
+      if (s.user?.id === a.payload.id) s.user = a.payload;
+    });
     builder.addCase(updateCustomerProfile.fulfilled, (s, a) => {
       if (s.user?.id === a.payload.id) s.user = a.payload;
     });

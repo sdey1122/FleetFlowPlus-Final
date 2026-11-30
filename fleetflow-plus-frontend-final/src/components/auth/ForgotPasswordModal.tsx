@@ -10,7 +10,8 @@ export default function ForgotPasswordModal() {
   const modal = useAuthModal();
   return (
     <>
-      <DynamicForm feedbackMode="toast"
+      <DynamicForm
+        feedbackMode="toast"
         fields={[email]}
         schema={forgotSchema}
         initial={{ email: "" }}

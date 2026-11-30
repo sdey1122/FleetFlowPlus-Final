@@ -6,7 +6,13 @@ import type { INotificationList } from "../../types/interface/INotificationList"
 
 export const notificationFailure = (e: unknown): IApiError => {
   if (!axios.isAxiosError<IApiError>(e)) {
-    if (e && typeof e === "object" && "message" in e && typeof e.message === "string") return e as IApiError;
+    if (
+      e &&
+      typeof e === "object" &&
+      "message" in e &&
+      typeof e.message === "string"
+    )
+      return e as IApiError;
     return {
       message:
         e instanceof Error ? e.message : "Unable to load account updates.",
@@ -33,12 +39,23 @@ export const notificationFailure = (e: unknown): IApiError => {
 };
 export const notificationRequests = {
   list: async (signal?: AbortSignal): Promise<INotificationList> => {
-    const response = await http.get<IApiResponse<INotificationList>>("notifications", { signal });
+    const response = await http.get<IApiResponse<INotificationList>>(
+      "notifications",
+      { signal },
+    );
     const data = response.data?.data;
     if (!Array.isArray(data?.items) || typeof data.unreadCount !== "number")
-      throw { message: "Invalid notification response. Check the deployed notification API.", code: "INVALID_RESPONSE" };
+      throw {
+        message:
+          "Invalid notification response. Check the deployed notification API.",
+        code: "INVALID_RESPONSE",
+      };
     return data;
   },
-  readAll: async (signal?: AbortSignal) => { await http.patch("notifications/read-all", {}, { signal }); },
-  readOne: async (id: string, signal?: AbortSignal) => { await http.patch(`notifications/${id}/read`, {}, { signal }); },
+  readAll: async (signal?: AbortSignal) => {
+    await http.patch("notifications/read-all", {}, { signal });
+  },
+  readOne: async (id: string, signal?: AbortSignal) => {
+    await http.patch(`notifications/${id}/read`, {}, { signal });
+  },
 };

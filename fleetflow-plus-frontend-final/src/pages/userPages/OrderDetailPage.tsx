@@ -33,7 +33,7 @@ import PriceBreakdown from "../../components/customer/PriceBreakdown";
 import CustomerDeliveryPanel from "../../components/fleet/CustomerDeliveryPanel";
 import Loading from "../../components/common/Loading";
 export default function OrderDetailPage() {
-  const writes=useShipmentWorkflows();
+  const writes = useShipmentWorkflows();
   const { id = "" } = useParams();
   const loc = useLocation();
   const navigate = useNavigate();
@@ -101,17 +101,22 @@ export default function OrderDetailPage() {
         <Button
           component={Link}
           to="/customer/orders"
-          size="small" sx={{justifySelf:"start",minHeight:32,px:1.5}} startIcon={<ArrowLeft size={17} />} 
+          size="small"
+          sx={{ justifySelf: "start", minHeight: 32, px: 1.5 }}
+          startIcon={<ArrowLeft size={17} />}
         >
           Order history
         </Button>
         {q.loading ? (
           <Loading />
         ) : (
-          <FeedbackAlert background
+          <FeedbackAlert
+            background
             severity="error"
             action={<Button onClick={q.refresh}>Retry</Button>}
-          >{q.error || "Order unavailable."}</FeedbackAlert>
+          >
+            {q.error || "Order unavailable."}
+          </FeedbackAlert>
         )}
       </Box>
     );
@@ -120,7 +125,8 @@ export default function OrderDetailPage() {
       <Button
         component={Link}
         to="/customer/orders"
-        size="small" sx={{ justifySelf: "start",minHeight:32,px:1.5 }}
+        size="small"
+        sx={{ justifySelf: "start", minHeight: 32, px: 1.5 }}
         startIcon={<ArrowLeft size={17} />}
       >
         Order history
@@ -203,7 +209,14 @@ export default function OrderDetailPage() {
           </Typography>
           {o.timeline.map((t, i) => (
             <Box key={i} sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-              <CheckCircle2 color={t.event.toLowerCase().includes("failed")?"#b3261e":"#38754a"} size={20} />
+              <CheckCircle2
+                color={
+                  t.event.toLowerCase().includes("failed")
+                    ? "#b3261e"
+                    : "#38754a"
+                }
+                size={20}
+              />
               <Box>
                 <Typography fontWeight={700}>{t.event}</Typography>
                 <Typography variant="caption" color="text.secondary">
@@ -214,7 +227,8 @@ export default function OrderDetailPage() {
           ))}
           {o.status === "awaiting_dispatch" && (
             <Alert severity="info" icon={<Clock size={18} />}>
-              Waiting for dispatcher assignment. Live driver location appears once assigned and GPS is shared.
+              Waiting for dispatcher assignment. Live driver location appears
+              once assigned and GPS is shared.
             </Alert>
           )}
         </Paper>
@@ -224,8 +238,21 @@ export default function OrderDetailPage() {
             Billing summary
           </Typography>
           <PriceBreakdown price={o.price} />
-          {!!o.walletUsed && <Typography variant="body2">Refund credit applied: {money(o.walletUsed)} · Razorpay balance: {money(o.gatewayDue ?? o.price.total)}</Typography>}
-          {o.refund?.status==="credited"&&<Alert severity="error">Delivery failed. {money(o.refund.amount)} credited to your FleetFlow wallet on {dateTime(o.refund.at)} IST. {o.refund.expiresAt?`Use by ${dateTime(o.refund.expiresAt)} IST.`:"Valid for 30 days from credit."}</Alert>}
+          {!!o.walletUsed && (
+            <Typography variant="body2">
+              Refund credit applied: {money(o.walletUsed)} · Razorpay balance:{" "}
+              {money(o.gatewayDue ?? o.price.total)}
+            </Typography>
+          )}
+          {o.refund?.status === "credited" && (
+            <Alert severity="error">
+              Delivery failed. {money(o.refund.amount)} credited to your
+              FleetFlow wallet on {dateTime(o.refund.at)} IST.{" "}
+              {o.refund.expiresAt
+                ? `Use by ${dateTime(o.refund.expiresAt)} IST.`
+                : "Valid for 30 days from credit."}
+            </Alert>
+          )}
           {o.paymentStatus !== "paid" && (
             <Button variant="contained" disabled={busy} onClick={pay}>
               {busy ? "Processing…" : "Pay / retry payment"}
@@ -241,7 +268,9 @@ export default function OrderDetailPage() {
           </Button>
         </Paper>
       </Box>
-      {o.paymentStatus === "paid" && <CustomerDeliveryPanel key={o.id} order={o} />}
+      {o.paymentStatus === "paid" && (
+        <CustomerDeliveryPanel key={o.id} order={o} />
+      )}
       <Paper variant="outlined" sx={{ p: 3, display: "grid", gap: 2 }}>
         <Typography variant="h6" fontWeight={800}>
           Transaction history & receipts

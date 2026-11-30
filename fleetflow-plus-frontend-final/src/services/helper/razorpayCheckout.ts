@@ -61,8 +61,38 @@ export async function openRazorpay(
 }
 
 // Tips use a separate Razorpay order, never the shipment payment order.
-export async function openDriverTip(data: {key:string;gatewayOrderId:string;amount:number;name:string;email:string;phone?:string},onFailure:()=>void):Promise<IRazorpayResult|null>{
-  await load(); const Razorpay=(window as IRazorpayWindow).Razorpay;
-  if(!Razorpay)throw new Error('Razorpay checkout unavailable.');
-  return new Promise((resolve,reject)=>{try{const instance=new Razorpay({key:data.key,amount:data.amount,currency:'INR',order_id:data.gatewayOrderId,name:'FleetFlow Plus',description:'Optional driver tip',prefill:{name:data.name,email:data.email,contact:data.phone},theme:{color:'#A6342C'},handler:resolve,modal:{ondismiss:()=>resolve(null)}});instance.on('payment.failed',onFailure);instance.open();}catch(e){reject(e);}});
+export async function openDriverTip(
+  data: {
+    key: string;
+    gatewayOrderId: string;
+    amount: number;
+    name: string;
+    email: string;
+    phone?: string;
+  },
+  onFailure: () => void,
+): Promise<IRazorpayResult | null> {
+  await load();
+  const Razorpay = (window as IRazorpayWindow).Razorpay;
+  if (!Razorpay) throw new Error("Razorpay checkout unavailable.");
+  return new Promise((resolve, reject) => {
+    try {
+      const instance = new Razorpay({
+        key: data.key,
+        amount: data.amount,
+        currency: "INR",
+        order_id: data.gatewayOrderId,
+        name: "FleetFlow Plus",
+        description: "Optional driver tip",
+        prefill: { name: data.name, email: data.email, contact: data.phone },
+        theme: { color: "#A6342C" },
+        handler: resolve,
+        modal: { ondismiss: () => resolve(null) },
+      });
+      instance.on("payment.failed", onFailure);
+      instance.open();
+    } catch (e) {
+      reject(e);
+    }
+  });
 }

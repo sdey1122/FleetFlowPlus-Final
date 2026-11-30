@@ -249,7 +249,6 @@ export default function HomePage() {
                   }}
                 >
                   <Icon size={34} strokeWidth={1.5} />
-                  
                 </Box>
                 <Box>
                   <Typography variant="h5" fontWeight={800}>

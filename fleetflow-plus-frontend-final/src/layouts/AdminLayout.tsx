@@ -38,7 +38,7 @@ const links = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
 ];
 export default function AdminLayout() {
-  const authActions=useAuthWorkflows();
+  const authActions = useAuthWorkflows();
   const user = useAppSelector((s) => s.auth.user);
 
   const navigate = useNavigate();

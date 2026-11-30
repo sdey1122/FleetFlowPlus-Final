@@ -147,8 +147,12 @@ export default function NotificationBell() {
         <Divider />
         <Box sx={{ maxHeight: 390, overflowY: "auto" }}>
           {q.isError && (
-            <FeedbackAlert background
-              modalMessage={error?.message || "Could not refresh notifications. Please try again."}
+            <FeedbackAlert
+              background
+              modalMessage={
+                error?.message ||
+                "Could not refresh notifications. Please try again."
+              }
               severity="warning"
               action={
                 <Button
@@ -189,7 +193,11 @@ export default function NotificationBell() {
                 ? PartyPopper
                 : n.kind === "contact"
                   ? Mail
-                  : n.kind === "order" ? Package : n.kind === "payment" ? CreditCard : ShieldCheck;
+                  : n.kind === "order"
+                    ? Package
+                    : n.kind === "payment"
+                      ? CreditCard
+                      : ShieldCheck;
             return (
               <Box
                 component="button"

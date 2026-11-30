@@ -31,7 +31,13 @@ export const apiError = (error: unknown): IApiError => {
         : "Connection unavailable. Please try again.",
     };
   }
-  if(error && typeof error === "object" && "message" in error && typeof error.message === "string") return error as IApiError;
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof error.message === "string"
+  )
+    return error as IApiError;
   return {
     message: error instanceof Error ? error.message : "Something went wrong.",
   };

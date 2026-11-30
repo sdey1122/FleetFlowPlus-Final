@@ -9,13 +9,14 @@ import { Typography } from "@mui/material";
 import { toast } from "sonner";
 import ModalLink from "./ModalLink";
 export default function ResetPasswordModal() {
-  const authActions=useAuthWorkflows();
+  const authActions = useAuthWorkflows();
   const modal = useAuthModal();
   const { resetEmail, resetExpiresAt } = useAppSelector((s) => s.modal);
   const left = useCountdown(resetExpiresAt);
   return (
     <>
-      <DynamicForm feedbackMode="toast"
+      <DynamicForm
+        feedbackMode="toast"
         fields={[email, otp, password, confirm]}
         schema={resetSchema}
         initial={{

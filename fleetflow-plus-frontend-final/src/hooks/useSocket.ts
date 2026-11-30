@@ -27,20 +27,39 @@ export const useSocket = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         window.dispatchEvent(new Event("fleetflow:orders-changed"));
-        if (store.getState().auth.user?.id === userId) void dispatch(fetchNotifications(userId));
+        if (store.getState().auth.user?.id === userId)
+          void dispatch(fetchNotifications(userId));
       }, 250);
     };
     let operationsTimer: ReturnType<typeof setTimeout> | undefined;
     const operations = () => {
       if (operationsTimer) return;
-      operationsTimer = setTimeout(() => { operationsTimer = undefined; window.dispatchEvent(new Event("fleetflow:orders-changed")); }, 250);
+      operationsTimer = setTimeout(() => {
+        operationsTimer = undefined;
+        window.dispatchEvent(new Event("fleetflow:orders-changed"));
+      }, 250);
     };
-    let recovering=false;
-    const recover=()=>{if(recovering||store.getState().auth.user?.id!==userId||store.getState().auth.accessToken!==token)return;recovering=true;void dispatch(bootstrapSession()).unwrap().catch(()=>{});};
-    const onConnectError=(error:Error)=>{if(/unauthorized|invalid.*token|expired/i.test(error.message))recover();};
-    const onDisconnect=(reason:string)=>{if(reason==='io server disconnect')recover();};
-    socket.on('connect_error',onConnectError);
-    socket.on('disconnect',onDisconnect);
+    let recovering = false;
+    const recover = () => {
+      if (
+        recovering ||
+        store.getState().auth.user?.id !== userId ||
+        store.getState().auth.accessToken !== token
+      )
+        return;
+      recovering = true;
+      void dispatch(bootstrapSession())
+        .unwrap()
+        .catch(() => {});
+    };
+    const onConnectError = (error: Error) => {
+      if (/unauthorized|invalid.*token|expired/i.test(error.message)) recover();
+    };
+    const onDisconnect = (reason: string) => {
+      if (reason === "io server disconnect") recover();
+    };
+    socket.on("connect_error", onConnectError);
+    socket.on("disconnect", onDisconnect);
     socket.on("operations:changed", operations);
     socket.on("connect", refresh);
     socket.on("notifications:changed", refresh);
@@ -50,8 +69,8 @@ export const useSocket = () => {
       socket.off("operations:changed", operations);
       socket.off("connect", refresh);
       socket.off("notifications:changed", refresh);
-      socket.off("connect_error",onConnectError);
-      socket.off("disconnect",onDisconnect);
+      socket.off("connect_error", onConnectError);
+      socket.off("disconnect", onDisconnect);
       socket.disconnect();
     };
   }, [token, userId, dispatch]);

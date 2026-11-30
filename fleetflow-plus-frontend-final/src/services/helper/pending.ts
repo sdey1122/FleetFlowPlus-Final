@@ -11,7 +11,5 @@ export const savePending = (p: IPendingVerification | null) => {
   try {
     if (p) sessionStorage.setItem(key, JSON.stringify(p));
     else sessionStorage.removeItem(key);
-  } catch {
-    /* Browser storage unavailable */
-  }
+  } catch {}
 };

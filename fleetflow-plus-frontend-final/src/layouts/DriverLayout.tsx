@@ -42,7 +42,7 @@ const links = [
   { to: "/driver/profile", label: "My account", icon: UserRound },
 ];
 export default function DriverLayout() {
-  const authActions=useAuthWorkflows();
+  const authActions = useAuthWorkflows();
   const user = useAppSelector((s) => s.auth.user);
 
   const navigate = useNavigate();

@@ -30,7 +30,7 @@ import { apiError } from "../../services/helper/errors";
 import { colors as c } from "../../theme/palette";
 import { toast } from "sonner";
 export default function Navbar() {
-  const authActions=useAuthWorkflows();
+  const authActions = useAuthWorkflows();
   const { user, status } = useAppSelector((s) => s.auth);
   const pending = useAppSelector((s) => s.modal.pending);
   const modal = useAuthModal();
@@ -140,10 +140,24 @@ export default function Navbar() {
               disableFocusRipple
               onClick={(e) => setAccount(e.currentTarget)}
               sx={{
-                color: c.ink, p: 0.5, minWidth: 0, flexShrink: 0, gap: 1,
-                bgcolor: "transparent", boxShadow: "none", transition: "none",
-                "&:hover, &:active": { bgcolor: "transparent", boxShadow: "none" },
-                "&.Mui-focusVisible": { bgcolor: "transparent", boxShadow: "none", outline: `2px solid ${c.deep}`, outlineOffset: 2 },
+                color: c.ink,
+                p: 0.5,
+                minWidth: 0,
+                flexShrink: 0,
+                gap: 1,
+                bgcolor: "transparent",
+                boxShadow: "none",
+                transition: "none",
+                "&:hover, &:active": {
+                  bgcolor: "transparent",
+                  boxShadow: "none",
+                },
+                "&.Mui-focusVisible": {
+                  bgcolor: "transparent",
+                  boxShadow: "none",
+                  outline: `2px solid ${c.deep}`,
+                  outlineOffset: 2,
+                },
               }}
             >
               <Avatar
@@ -206,7 +220,17 @@ export default function Navbar() {
                 <LayoutDashboard size={17} />
                 <Box sx={{ ml: 1.3 }}>{roleLabels[user.role]} Dashboard</Box>
               </MenuItem>
-              {user.role === "customer" && <MenuItem onClick={() => {setAccount(null); navigate("/customer/orders");}}><History size={17}/><Box sx={{ml:1.3}}>Order history</Box></MenuItem>}
+              {user.role === "customer" && (
+                <MenuItem
+                  onClick={() => {
+                    setAccount(null);
+                    navigate("/customer/orders");
+                  }}
+                >
+                  <History size={17} />
+                  <Box sx={{ ml: 1.3 }}>Order history</Box>
+                </MenuItem>
+              )}
               <MenuItem disabled={busy} onClick={logout}>
                 <LogOut size={17} />
                 <Box sx={{ ml: 1.3 }}>Logout</Box>

@@ -21,7 +21,8 @@ export const shipmentApi = {
     (await http.patch<IApiResponse<IUser>>("shipments/profile", body)).data
       .data,
   quote: (body: IShipment) => post<IQuote>("shipments/quotes", body),
-  wallet: (signal?:AbortSignal) => get<IWalletBalance>("shipments/wallet",signal),
+  wallet: (signal?: AbortSignal) =>
+    get<IWalletBalance>("shipments/wallet", signal),
   checkout: (quoteId: string, tier: ServiceTier, useWallet = false) =>
     post<ICheckout>("shipments/orders", { quoteId, tier, useWallet }),
   retry: (id: string) => post<ICheckout>(`shipments/orders/${id}/checkout`, {}),
