@@ -22,6 +22,10 @@
       "destination": "https://fleetflowplus-final.onrender.com/shipments/:path*"
     },
     {
+      "source": "/fleet/:path*",
+      "destination": "https://fleetflowplus-final.onrender.com/fleet/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

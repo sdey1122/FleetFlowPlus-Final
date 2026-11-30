@@ -99,6 +99,11 @@ const list = async (user) => {
     await safe(() => adminWelcome(user));
   }
   const filter = { recipient: user.id };
+  if (user.role === "driver") filter.$nor = [
+    {eventKey: /:failed-refunded$/},
+    {title: /refund|wallet|^order placed$|^payment completed$|^payment failed$|^new paid shipment$|^awaiting dispatch$|^driver tip paid$|^driver tip payment failed$/i},
+    {kind: "payment", title: {$ne: "Tip received"}},
+  ];
   const [items, unreadCount] = await Promise.all([
     Notification.find(filter)
       .sort({ createdAt: -1, _id: -1 })
@@ -138,6 +143,7 @@ const orderEvent = async (customer, key, title, message, kind) =>
     admins(key, title, message, kind, customer),
   ]);
 module.exports = {
+  create,
   orderEvent,
   registered,
   verified,

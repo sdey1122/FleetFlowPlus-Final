@@ -1,11 +1,12 @@
 import DynamicForm from "../forms/DynamicForm";
 import { email } from "./fields";
 import { forgotSchema } from "../../services/validation/schemas";
-import { authApi } from "../../services/api/authApi";
+import { useAuthWorkflows } from "../../hooks/useWorkflowApi";
 import { useAuthModal } from "../../hooks/useAuthModal";
-import { toast } from "sonner";
+import { feedback } from "../../services/helper/feedback";
 import ModalLink from "./ModalLink";
 export default function ForgotPasswordModal() {
+  const authActions = useAuthWorkflows();
   const modal = useAuthModal();
   return (
     <>
@@ -16,10 +17,10 @@ export default function ForgotPasswordModal() {
         submitLabel="Send reset code"
         onSubmit={async (v) => {
           const started = Date.now();
-          const r = await authApi.forgot(v.email);
+          const r = await authActions.forgot(v.email);
           modal.reset(v.email, started + r.expiresIn * 1000);
           modal.open("reset");
-          toast.success(
+          feedback.success(
             "If the account is eligible, a reset code will arrive shortly.",
           );
         }}

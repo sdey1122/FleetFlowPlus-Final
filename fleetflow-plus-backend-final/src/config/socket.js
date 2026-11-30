@@ -45,4 +45,5 @@ const initSocket = (server) => {
 };
 // Send only an invalidation signal; the REST endpoint enforces recipient access.
 const notify = (id) => io?.to(room(id)).emit("notifications:changed");
-module.exports = { initSocket, notify };
+const operationsChanged = (id) => io?.to(room(String(id))).emit("operations:changed");
+module.exports = { initSocket, notify, operationsChanged };

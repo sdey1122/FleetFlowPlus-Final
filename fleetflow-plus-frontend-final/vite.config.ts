@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
       proxy: Object.fromEntries(
-        ["/auth", "/notifications", "/contact", "/shipments"].map((path) => [
+        ["/auth", "/notifications", "/contact", "/shipments", "/fleet"].map((path) => [
           path,
           { target, changeOrigin: true },
         ]),

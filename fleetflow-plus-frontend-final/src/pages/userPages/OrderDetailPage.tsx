@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import FeedbackAlert from "../../components/common/FeedbackAlert";
+import { fetchShipmentOrder } from "../../redux/thunks/shipmentThunks";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useLocation, useNavigate } from "react-router-dom";
 import {
   Box,
@@ -20,24 +22,22 @@ import {
   RefreshCw,
   CreditCard,
 } from "lucide-react";
-import { toast } from "sonner";
-import { shipmentApi } from "../../services/api/shipmentApi";
+import { feedback } from "../../services/helper/feedback";
+import { useShipmentWorkflows } from "../../hooks/useWorkflowApi";
 import { useCustomerData } from "../../hooks/useCustomerData";
 import { openRazorpay } from "../../services/helper/razorpayCheckout";
 import { downloadReceipt, printReceipt } from "../../services/helper/receipt";
 import { apiError } from "../../services/helper/errors";
 import { money, dateTime, statusLabel } from "../../constants/shipment";
 import PriceBreakdown from "../../components/customer/PriceBreakdown";
+import CustomerDeliveryPanel from "../../components/fleet/CustomerDeliveryPanel";
 import Loading from "../../components/common/Loading";
 export default function OrderDetailPage() {
+  const writes=useShipmentWorkflows();
   const { id = "" } = useParams();
   const loc = useLocation();
   const navigate = useNavigate();
-  const loader = useCallback(
-    (signal: AbortSignal) => shipmentApi.order(id, signal),
-    [id],
-  );
-  const q = useCustomerData(loader);
+  const q = useCustomerData(fetchShipmentOrder, id);
   const o = q.data?.id === id ? q.data : undefined;
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -47,26 +47,26 @@ export default function OrderDetailPage() {
     setBusy(true);
     setError("");
     try {
-      const checkout = await shipmentApi.retry(id);
+      const checkout = await writes.retry(id);
       if (checkout.order.paymentStatus === "paid") {
-        toast.success("Payment already completed.");
+        feedback.success("Payment already completed.");
         return;
       }
       const result = await openRazorpay(checkout, () => {
-        toast.error("Payment attempt failed. You can retry in checkout.");
-        void shipmentApi
+        feedback.error("Payment attempt failed. You can retry in checkout.");
+        void writes
           .sync(id)
           .then(() => q.refresh())
           .catch(() => {});
       });
       if (result) {
-        const verified = await shipmentApi.verify(id, result);
+        const verified = await writes.verify(id, result);
         if (verified.paymentStatus === "paid")
-          toast.success("Payment completed. Shipment awaiting dispatch.");
-        else toast.info("Payment submitted; awaiting capture.");
+          feedback.success("Payment completed. Shipment awaiting dispatch.");
+        else feedback.info("Payment submitted; awaiting capture.");
       } else {
-        await shipmentApi.sync(id);
-        toast.info("Checkout closed. Review the payment status.");
+        await writes.sync(id);
+        feedback.info("Checkout closed. Review the payment status.");
       }
     } catch (e) {
       setError(apiError(e).message);
@@ -86,9 +86,9 @@ export default function OrderDetailPage() {
     setBusy(true);
     setError("");
     try {
-      await shipmentApi.sync(id);
+      await writes.sync(id);
       q.refresh();
-      toast.success("Payment status refreshed.");
+      feedback.success("Payment status refreshed.");
     } catch (e) {
       setError(apiError(e).message);
     } finally {
@@ -101,19 +101,17 @@ export default function OrderDetailPage() {
         <Button
           component={Link}
           to="/customer/orders"
-          startIcon={<ArrowLeft size={17} />}
+          size="small" sx={{justifySelf:"start",minHeight:32,px:1.5}} startIcon={<ArrowLeft size={17} />} 
         >
           Order history
         </Button>
         {q.loading ? (
           <Loading />
         ) : (
-          <Alert
+          <FeedbackAlert background
             severity="error"
             action={<Button onClick={q.refresh}>Retry</Button>}
-          >
-            {q.error || "Order unavailable."}
-          </Alert>
+          >{q.error || "Order unavailable."}</FeedbackAlert>
         )}
       </Box>
     );
@@ -122,7 +120,7 @@ export default function OrderDetailPage() {
       <Button
         component={Link}
         to="/customer/orders"
-        sx={{ justifySelf: "start" }}
+        size="small" sx={{ justifySelf: "start",minHeight:32,px:1.5 }}
         startIcon={<ArrowLeft size={17} />}
       >
         Order history
@@ -139,7 +137,7 @@ export default function OrderDetailPage() {
           {o.number}
         </Typography>
         <Stack direction="row" gap={1} flexWrap="wrap" sx={{ mt: 1 }}>
-          <Chip label={statusLabel(o.status)} />
+          <Chip label={statusLabel(o.status, o.deliveryTiming)} />
           <Chip
             label={`Payment: ${statusLabel(o.paymentStatus)}`}
             color={
@@ -156,7 +154,7 @@ export default function OrderDetailPage() {
         </Typography>
       </Box>
       {(error || q.error) && (
-        <Alert severity="warning">{error || q.error}</Alert>
+        <FeedbackAlert severity="warning">{error || q.error}</FeedbackAlert>
       )}
       <Box
         sx={{
@@ -205,7 +203,7 @@ export default function OrderDetailPage() {
           </Typography>
           {o.timeline.map((t, i) => (
             <Box key={i} sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-              <CheckCircle2 color="#38754a" size={20} />
+              <CheckCircle2 color={t.event.toLowerCase().includes("failed")?"#b3261e":"#38754a"} size={20} />
               <Box>
                 <Typography fontWeight={700}>{t.event}</Typography>
                 <Typography variant="caption" color="text.secondary">
@@ -216,8 +214,7 @@ export default function OrderDetailPage() {
           ))}
           {o.status === "awaiting_dispatch" && (
             <Alert severity="info" icon={<Clock size={18} />}>
-              Waiting for dispatcher assignment. Driver GPS tracking will become
-              available after the driver module is enabled.
+              Waiting for dispatcher assignment. Live driver location appears once assigned and GPS is shared.
             </Alert>
           )}
         </Paper>
@@ -227,6 +224,8 @@ export default function OrderDetailPage() {
             Billing summary
           </Typography>
           <PriceBreakdown price={o.price} />
+          {!!o.walletUsed && <Typography variant="body2">Refund credit applied: {money(o.walletUsed)} · Razorpay balance: {money(o.gatewayDue ?? o.price.total)}</Typography>}
+          {o.refund?.status==="credited"&&<Alert severity="error">Delivery failed. {money(o.refund.amount)} credited to your FleetFlow wallet on {dateTime(o.refund.at)} IST. {o.refund.expiresAt?`Use by ${dateTime(o.refund.expiresAt)} IST.`:"Valid for 30 days from credit."}</Alert>}
           {o.paymentStatus !== "paid" && (
             <Button variant="contained" disabled={busy} onClick={pay}>
               {busy ? "Processing…" : "Pay / retry payment"}
@@ -242,6 +241,7 @@ export default function OrderDetailPage() {
           </Button>
         </Paper>
       </Box>
+      {o.paymentStatus === "paid" && <CustomerDeliveryPanel key={o.id} order={o} />}
       <Paper variant="outlined" sx={{ p: 3, display: "grid", gap: 2 }}>
         <Typography variant="h6" fontWeight={800}>
           Transaction history & receipts
@@ -287,7 +287,7 @@ export default function OrderDetailPage() {
                   startIcon={<Printer size={16} />}
                   onClick={() =>
                     void printReceipt(o.id, a.paymentId).catch((e) =>
-                      toast.error(apiError(e).message),
+                      feedback.error(apiError(e).message),
                     )
                   }
                 >
@@ -298,7 +298,7 @@ export default function OrderDetailPage() {
                   startIcon={<Download size={16} />}
                   onClick={() =>
                     void downloadReceipt(o.id, a.paymentId, o.number).catch(
-                      (e) => toast.error(apiError(e).message),
+                      (e) => feedback.error(apiError(e).message),
                     )
                   }
                 >

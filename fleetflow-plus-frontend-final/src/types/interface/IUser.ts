@@ -7,6 +7,7 @@ export interface IUser {
   role: Role;
   isEmailVerified: boolean;
   profileImage: string;
+  imageCleanupPending?: boolean;
   bio: string;
   dob: string | null;
   createdAt: string;

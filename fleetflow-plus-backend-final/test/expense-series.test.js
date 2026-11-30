@@ -97,9 +97,15 @@ test("overview aggregation is scoped to customer and captured payment date, with
           },
         },
       };
+    const emptyFind=()=>({select:()=>({sort:()=>({limit:()=>({lean:async()=>[]})}),lean:async()=>({walletBalance:0})})});
+    if(name==="./wallet.service") return {summary:async()=>({balance:0,credits:[],nextExpiry:null})};
+    if(name==="../model/auth.model") return {findById:emptyFind};
+    if(name==="../model/tip.model") return {aggregate:async()=>[],find:emptyFind};
     if (name === "../model/order.model")
       return {
+        find:emptyFind,
         aggregate: async (p) => {
+          if(!p[1]?.$facet)return [];
           pipeline = p;
           return [{ summary: [summary], daily: [], recent: [] }];
         },

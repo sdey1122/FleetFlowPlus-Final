@@ -47,8 +47,10 @@ const schema = new mongoose.Schema(
         "picked_up",
         "in_transit",
         "out_for_delivery",
+        "delivery_review",
         "delivered",
         "cancelled",
+        "delivery_failed",
       ],
       default: "payment_pending",
     },
@@ -59,6 +61,9 @@ const schema = new mongoose.Schema(
     },
     gatewayOrderId: { type: String },
     attempts: { type: [attempt], default: [] },
+    walletUsed: { type: Number, default: 0, min: 0 },
+    gatewayDue: Number,
+    refund: { type: mongoose.Schema.Types.Mixed },
     paidAt: Date,
     paidPaymentId: String,
     dispatcher: {
@@ -71,6 +76,9 @@ const schema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    activeAssignment: { type: Boolean, default: false },
+    vehicle: { type: mongoose.Schema.Types.ObjectId, ref: "FleetVehicle", default: null },
+    operations: { type: mongoose.Schema.Types.Mixed },
     timeline: {
       type: [new mongoose.Schema({ event: String, at: Date }, { _id: false })],
       default: [],
@@ -82,4 +90,7 @@ schema.index({ customer: 1, createdAt: -1 });
 schema.index({ customer: 1, paymentStatus: 1, paidAt: 1 });
 schema.index({ gatewayOrderId: 1 }, { unique: true, sparse: true });
 schema.index({ status: 1, createdAt: 1 });
+schema.index({ driver: 1, activeAssignment: 1 });
+schema.index({ vehicle: 1, activeAssignment: 1 });
+schema.index({ dispatcher: 1, createdAt: -1 });
 module.exports = mongoose.model("ShipmentOrder", schema);

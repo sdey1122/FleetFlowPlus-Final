@@ -28,6 +28,7 @@ export const configureSession = (
   accept = onAccept;
   reject = onReject;
 };
+export const currentSessionGeneration=()=>generation;
 export const invalidateSessionRequests = () => {
   generation++;
 };
@@ -86,7 +87,7 @@ http.interceptors.request.use(
   { synchronous: true },
 );
 http.interceptors.response.use(
-  (r) => r,
+  (r) => { if((r.config as ISessionRequestConfig)._fleetflowGeneration!==generation) throw new axios.CanceledError("Account changed"); return r; },
   async (error) => {
     const cfg = error.config as ISessionRequestConfig | undefined;
     if (
@@ -96,7 +97,7 @@ http.interceptors.response.use(
       cfg._fleetflowGeneration !== generation ||
       error.response?.status !== 401 ||
       !getToken() ||
-      !/^(?:\/?notifications(?:\/|$)|\/?shipments(?:\/|$)|\/?auth\/me$)/.test(
+      !/^(?:\/?notifications(?:\/|$)|\/?shipments(?:\/|$)|\/?fleet(?:\/|$)|\/?auth\/(?:me$|profile(?:\/|$)))/.test(
         cfg.url || "",
       )
     )

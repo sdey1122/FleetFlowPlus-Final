@@ -9,4 +9,8 @@ export interface IFormField {
     label: string;
   }[];
   autoComplete?: string;
+  min?: number;
+  max?: number;
+  step?: number | "any";
+  helperText?: string;
 }

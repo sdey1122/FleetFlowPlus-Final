@@ -6,5 +6,7 @@ export type OrderStatus =
   | "picked_up"
   | "in_transit"
   | "out_for_delivery"
+  | "delivery_review"
   | "delivered"
+  | "delivery_failed"
   | "cancelled";

@@ -1,19 +1,16 @@
 import DynamicForm from "../forms/DynamicForm";
 import { email, loginPassword } from "./fields";
 import { loginSchema } from "../../services/validation/schemas";
-import { authApi } from "../../services/api/authApi";
+import { useAuthWorkflows } from "../../hooks/useWorkflowApi";
 import { useAuthModal } from "../../hooks/useAuthModal";
-import { useAppDispatch } from "../../hooks/useAppDispatch";
 import { useAppSelector } from "../../hooks/useAppSelector";
-import { sessionReceived } from "../../redux/slices/authSlice";
-import { invalidateSessionRequests } from "../../services/api/axiosInstance";
 import { apiError } from "../../services/helper/errors";
-import { toast } from "sonner";
+import { feedback } from "../../services/helper/feedback";
 import ModalLink from "./ModalLink";
 import { Box } from "@mui/material";
 export default function LoginModal() {
-  const modal = useAuthModal(),
-    dispatch = useAppDispatch();
+  const authActions = useAuthWorkflows();
+  const modal = useAuthModal();
   const pending = useAppSelector((s) => s.modal.pending);
   return (
     <>
@@ -29,15 +26,14 @@ export default function LoginModal() {
         }
         onSubmit={async (v) => {
           try {
-            const r = await authApi.login({
+            const r = await authActions.login({
               email: v.email,
               password: v.password,
             });
-            invalidateSessionRequests();
-            dispatch(sessionReceived(r));
+
             modal.pending(null);
             modal.close();
-            toast.success(`Welcome back, ${r.user.name}.`);
+            feedback.success(`Welcome back, ${r.user.name}.`);
           } catch (e) {
             const a = apiError(e);
             if (a.code === "EMAIL_NOT_VERIFIED") {

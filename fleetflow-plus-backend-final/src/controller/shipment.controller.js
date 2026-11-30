@@ -78,3 +78,5 @@ exports.webhook = async (req, res) => {
   await pay.webhook(req.body, req.get("X-Razorpay-Signature"));
   res.json({ success: true });
 };
+
+exports.wallet = async (req,res) => success(res,200,"Wallet balance",await require("../services/wallet.service").summary(req.user.id));

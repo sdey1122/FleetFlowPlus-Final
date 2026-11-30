@@ -2,11 +2,13 @@ import { Box, Typography } from "@mui/material";
 import { Mail, ArrowUpRight } from "lucide-react";
 import DynamicForm from "../forms/DynamicForm";
 import { contactSchema } from "../../services/validation/schemas";
-import { http } from "../../services/api/axiosInstance";
-import { toast } from "sonner";
+import { useAppDispatch } from "../../hooks/useAppDispatch";
+import { sendContactMessage } from "../../redux/thunks/journeyThunks";
+import { feedback } from "../../services/helper/feedback";
 import { useState } from "react";
 import { colors as c } from "../../theme/palette";
 export default function ContactSection() {
+  const dispatch=useAppDispatch();
   const [revision, setRevision] = useState(0);
   return (
     <Box
@@ -22,7 +24,7 @@ export default function ContactSection() {
     >
       <Box>
         <Typography variant="overline" sx={{ color: c.deep, letterSpacing: 2 }}>
-          04 / CONTACT
+          CONTACT
         </Typography>
         <Typography variant="h2" sx={{ fontSize: { xs: 34, md: 48 }, my: 1 }}>
           Let’s talk logistics.
@@ -58,8 +60,8 @@ export default function ContactSection() {
           schema={contactSchema}
           submitLabel="Send message"
           onSubmit={async (v) => {
-            await http.post("contact", v);
-            toast.success("Your message has been received.");
+            await dispatch(sendContactMessage(v)).unwrap();
+            feedback.success("Your message has been received.");
             setRevision((x) => x + 1);
           }}
         />

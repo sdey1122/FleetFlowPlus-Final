@@ -1,11 +1,11 @@
-import { shipmentApi } from "../api/shipmentApi";
+import { store } from "../../redux/store";
+import { fetchReceiptUrl } from "../../redux/thunks/shipmentThunks";
 export async function downloadReceipt(
   id: string,
   paymentId: string,
   number: string,
 ) {
-  const blob = await shipmentApi.receipt(id, paymentId);
-  const url = URL.createObjectURL(blob);
+  const url = await store.dispatch(fetchReceiptUrl({ id, paymentId })).unwrap();
   const a = document.createElement("a");
   a.href = url;
   a.download = `${number}-${paymentId}.pdf`;
@@ -19,8 +19,7 @@ export async function printReceipt(id: string, paymentId: string) {
   if (!tab) throw new Error("Allow popups to open the printable receipt.");
   try {
     tab.opener = null;
-    const blob = await shipmentApi.receipt(id, paymentId);
-    const url = URL.createObjectURL(blob);
+    const url = await store.dispatch(fetchReceiptUrl({ id, paymentId })).unwrap();
     tab.location.href = url;
     setTimeout(() => URL.revokeObjectURL(url), 300000);
   } catch (e) {

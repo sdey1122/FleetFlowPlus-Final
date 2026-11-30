@@ -31,18 +31,20 @@ import NotificationBell from "../components/notifications/NotificationBell";
 import Loading from "../components/common/Loading";
 import { colors as c } from "../theme/palette";
 import { useAppSelector } from "../hooks/useAppSelector";
-import { useAppDispatch } from "../hooks/useAppDispatch";
-import { authApi } from "../services/api/authApi";
-import { invalidateSessionRequests } from "../services/api/axiosInstance";
-import { sessionCleared } from "../redux/slices/authSlice";
+import { useAuthWorkflows } from "../hooks/useWorkflowApi";
 import { apiError } from "../services/helper/errors";
-import { toast } from "sonner";
+import { feedback } from "../services/helper/feedback";
+import DriverLocationControl from "../components/fleet/DriverLocationControl";
 const links = [
   { to: "/driver/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/driver/trips", label: "My trips", icon: Route },
+  { to: "/driver/earnings", label: "Earnings & tips", icon: History },
+  { to: "/driver/profile", label: "My account", icon: UserRound },
 ];
 export default function DriverLayout() {
+  const authActions=useAuthWorkflows();
   const user = useAppSelector((s) => s.auth.user);
-  const dispatch = useAppDispatch();
+
   const navigate = useNavigate();
   const loc = useLocation();
   const [mobile, setMobile] = useState(false),
@@ -50,13 +52,12 @@ export default function DriverLayout() {
   const logout = async () => {
     setBusy(true);
     try {
-      await authApi.logout();
-      invalidateSessionRequests();
-      dispatch(sessionCleared());
+      await authActions.logout();
+
       navigate("/");
-      toast.success("Signed out successfully.");
+      feedback.success("Signed out successfully.");
     } catch (e) {
-      toast.error(apiError(e).message);
+      feedback.error(apiError(e).message);
     } finally {
       setBusy(false);
     }
@@ -205,6 +206,7 @@ export default function DriverLayout() {
           key={user?.id}
           sx={{ p: { xs: 2, sm: 3, lg: 4 }, maxWidth: 1550, mx: "auto" }}
         >
+          <DriverLocationControl key={user?.id} />
           <Suspense fallback={<Loading />}>
             <Outlet />
           </Suspense>

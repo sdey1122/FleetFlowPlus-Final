@@ -1,3 +1,4 @@
+import type { IWalletBalance } from "../../types/interface/IWalletBalance";
 import type { IProfileUpdate } from "../../types/interface/IProfileUpdate";
 import type { IUser } from "../../types/interface/IUser";
 import { http } from "./axiosInstance";
@@ -20,8 +21,9 @@ export const shipmentApi = {
     (await http.patch<IApiResponse<IUser>>("shipments/profile", body)).data
       .data,
   quote: (body: IShipment) => post<IQuote>("shipments/quotes", body),
-  checkout: (quoteId: string, tier: ServiceTier) =>
-    post<ICheckout>("shipments/orders", { quoteId, tier }),
+  wallet: (signal?:AbortSignal) => get<IWalletBalance>("shipments/wallet",signal),
+  checkout: (quoteId: string, tier: ServiceTier, useWallet = false) =>
+    post<ICheckout>("shipments/orders", { quoteId, tier, useWallet }),
   retry: (id: string) => post<ICheckout>(`shipments/orders/${id}/checkout`, {}),
   verify: (id: string, body: IRazorpayResult) =>
     post<IOrder>(`shipments/orders/${id}/verify`, body),

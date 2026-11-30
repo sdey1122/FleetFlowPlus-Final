@@ -4,7 +4,7 @@ const Module = require("node:module");
 const records = [];
 const signals = [];
 let writes = 0;
-const matches = (r, q) => Object.entries(q).every(([k, v]) => r[k] === v);
+const matches = (r, q) => Object.entries(q).every(([k, v]) => k==="$nor" ? !v.some(x=>matches(r,x)) : v instanceof RegExp ? v.test(r[k]||"") : v && typeof v==="object" && "$ne" in v ? r[k]!==v.$ne : r[k]===v);
 const Notification = {
   init: async () => {},
   exists: async (q) => records.some((r) => matches(r, q)),
@@ -178,3 +178,5 @@ test("order and payment notifications are idempotent and isolated", async () => 
     ),
   );
 });
+
+test('driver list and unread count exclude historic customer billing but retain driver tip and delivery notifications',async()=>{const driver={id:'driver',role:'driver',isEmailVerified:true};const baseline=(await service.list(driver)).unreadCount;await service.create('driver','shipment:abc:failed-refunded','Delivery failed — wallet refunded','Private customer refund','order');await service.create('driver','order:abc:placed','Order placed','Private booking','order');await service.create('driver','order:abc:paid','Payment completed','Private customer payment','payment');await service.create('driver','tip:abc:paid','Tip received','Own earning','payment');await service.create('driver','shipment:abc:failed','Delivery closed — unsuccessful','Operational event','order');const list=await service.list(driver);assert.equal(list.unreadCount,baseline+2);assert.ok(list.items.some(n=>n.title==='Tip received'));assert.ok(list.items.some(n=>n.title==='Delivery closed — unsuccessful'));assert.ok(!list.items.some(n=>/refund|Order placed|Payment completed/i.test(n.title)));});

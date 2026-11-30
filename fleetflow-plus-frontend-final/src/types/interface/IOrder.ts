@@ -11,12 +11,17 @@ export interface IOrder {
   paidAt?: string;
   paymentStatus: PaymentStatus;
   status: OrderStatus;
+  deliveryTiming?: "early" | "normal";
   shipment: IShipment;
   route: {
     distance: number;
     duration: number;
+    coordinates?: [number, number][];
   };
   price: IPrice;
+  walletUsed?: number;
+  gatewayDue?: number;
+  refund?: {status: "credited"; method: "wallet"; amount: number; at: string; expiresAt?:string};
   gatewayOrderId?: string;
   attempts: IPaymentAttempt[];
   timeline: {

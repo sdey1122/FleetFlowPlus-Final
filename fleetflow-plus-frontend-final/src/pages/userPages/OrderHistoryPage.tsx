@@ -1,4 +1,6 @@
-import { useState, useCallback, useRef } from "react";
+import FeedbackAlert from "../../components/common/FeedbackAlert";
+import { fetchShipmentOrders } from "../../redux/thunks/shipmentThunks";
+import { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Box,
@@ -7,7 +9,6 @@ import {
   Button,
   TextField,
   MenuItem,
-  Alert,
   Chip,
 } from "@mui/material";
 import {
@@ -18,7 +19,6 @@ import {
 import { ArrowUpRight, RefreshCw, Search } from "lucide-react";
 import type { IOrder } from "../../types/interface/IOrder";
 import { useCustomerData } from "../../hooks/useCustomerData";
-import { shipmentApi } from "../../services/api/shipmentApi";
 import { money, dateTime, statusLabel } from "../../constants/shipment";
 export default function OrderHistoryPage() {
   const navigate = useNavigate();
@@ -29,20 +29,7 @@ export default function OrderHistoryPage() {
   const [input, setInput] = useState(""),
     [search, setSearch] = useState(""),
     [payment, setPayment] = useState("all");
-  const loader = useCallback(
-    (signal: AbortSignal) =>
-      shipmentApi.orders(
-        pagination.page,
-        pagination.pageSize,
-        search,
-        payment,
-        signal,
-        sort[0]?.field || "createdAt",
-        sort[0]?.sort || "desc",
-      ),
-    [pagination.page, pagination.pageSize, search, payment, sort],
-  );
-  const q = useCustomerData(loader);
+  const q = useCustomerData(fetchShipmentOrders, { page: pagination.page, limit: pagination.pageSize, search, payment, sort: sort[0]?.field || "createdAt", direction: sort[0]?.sort || "desc" });
   const totalRef = useRef(0);
   if (q.data) totalRef.current = q.data.total;
   const columns: GridColDef<IOrder>[] = [
@@ -81,8 +68,8 @@ export default function OrderHistoryPage() {
     {
       field: "status",
       headerName: "Shipment status",
-      minWidth: 155,
-      valueFormatter: (v) => statusLabel(String(v)),
+      minWidth: 245,
+      renderCell: ({row}) => <Chip size="small" color={row.status==="delivery_failed"?"error":row.status==="delivered"?"success":"default"} label={statusLabel(row.status,row.deliveryTiming)} sx={{maxWidth:"100%"}}/>,
     },
     {
       field: "amount",
@@ -98,7 +85,7 @@ export default function OrderHistoryPage() {
       sortable: false,
       renderCell: (p) => (
         <Button
-          size="small"
+          size="small" variant="outlined" sx={{minHeight:30,px:1.1,borderRadius:1.5,textTransform:"none"}}
           onClick={() => navigate(`/customer/orders/${p.row.id}`)}
           endIcon={<ArrowUpRight size={15} />}
         >
@@ -131,7 +118,7 @@ export default function OrderHistoryPage() {
         <Button
           component={Link}
           to="/customer/book-shipment"
-          variant="contained"
+          variant="contained" size="small" sx={{alignSelf:"center",minHeight:36,px:2}}
         >
           New shipment
         </Button>
@@ -180,7 +167,7 @@ export default function OrderHistoryPage() {
             Refresh
           </Button>
         </Box>
-        {q.error && <Alert severity="warning">{q.error}</Alert>}
+        {q.error && <FeedbackAlert background severity="warning">{q.error}</FeedbackAlert>}
         <Box sx={{ height: 620, width: "100%", minWidth: 0 }}>
           <DataGrid
             rows={q.data?.items || []}

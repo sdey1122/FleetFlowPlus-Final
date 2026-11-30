@@ -1,6 +1,14 @@
+import type { IWalletBalance } from "./IWalletBalance";
+import type { IWalletEntry } from "./IWalletEntry";
+import type { ITipRecord } from "./ITipRecord";
 import type { IOrder } from "./IOrder";
 import type { IExpenseSeries } from "./IExpenseSeries";
 export interface ICustomerOverview {
+  wallet?: IWalletBalance & {entries:IWalletEntry[]};
+  tipsGiven?:number;
+  tipCount?:number;
+  recentTips?:ITipRecord[];
+  refunds?:number;
   summary: {
     totalOrders: number;
     paid: number;
@@ -14,6 +22,6 @@ export interface ICustomerOverview {
   }[];
   recent: Pick<
     IOrder,
-    "number" | "createdAt" | "paymentStatus" | "status" | "price"
+    "number" | "createdAt" | "paymentStatus" | "status" | "price" | "deliveryTiming"
   >[];
 }

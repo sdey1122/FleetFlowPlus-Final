@@ -1,3 +1,4 @@
+import FeedbackAlert from "../common/FeedbackAlert";
 import { useState } from "react";
 import {
   Box,
@@ -7,7 +8,6 @@ import {
   Button,
   Divider,
   Tooltip,
-  Alert,
   CircularProgress,
 } from "@mui/material";
 import {
@@ -20,29 +20,17 @@ import {
   Inbox,
   Mail,
 } from "lucide-react";
-import { skipToken } from "@reduxjs/toolkit/query";
 import { useAppSelector } from "../../hooks/useAppSelector";
-import {
-  useNotificationsQuery,
-  useReadAllMutation,
-  useReadOneMutation,
-} from "../../services/api/notificationApi";
-import { toast } from "sonner";
+import { useNotifications } from "../../hooks/useNotifications";
+import { feedback } from "../../services/helper/feedback";
 import type { IApiError } from "../../types/interface/IApiError";
 import { colors as c } from "../../theme/palette";
 
 export default function NotificationBell() {
   const user = useAppSelector((s) => s.auth.user);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const q = useNotificationsQuery(user?.id ?? skipToken, {
-    pollingInterval: 60000,
-    skipPollingIfUnfocused: true,
-    refetchOnFocus: true,
-    refetchOnReconnect: true,
-    refetchOnMountOrArgChange: true,
-  });
-  const [all, { isLoading: markingAll }] = useReadAllMutation();
-  const [one, { isLoading: markingOne }] = useReadOneMutation();
+  const q = useNotifications(user?.id);
+  const { markingAll, markingOne } = q;
   if (!user) return null;
 
   // currentData is scoped to this account, even when the query argument changes.
@@ -56,16 +44,16 @@ export default function NotificationBell() {
       : "Could not mark notifications read.";
   const markAll = async () => {
     try {
-      await all(user.id).unwrap();
+      await q.markAll(user.id);
     } catch (e) {
-      toast.error(message(e));
+      feedback.error(message(e));
     }
   };
   const markOne = async (id: string) => {
     try {
-      await one({ userId: user.id, id }).unwrap();
+      await q.markOne(user.id, id);
     } catch (e) {
-      toast.error(message(e));
+      feedback.error(message(e));
     }
   };
   return (
@@ -159,7 +147,8 @@ export default function NotificationBell() {
         <Divider />
         <Box sx={{ maxHeight: 390, overflowY: "auto" }}>
           {q.isError && (
-            <Alert
+            <FeedbackAlert background
+              modalMessage={error?.message || "Could not refresh notifications. Please try again."}
               severity="warning"
               action={
                 <Button
@@ -179,7 +168,7 @@ export default function NotificationBell() {
                   ? ` (${error.code})`
                   : ""}
               </Typography>
-            </Alert>
+            </FeedbackAlert>
           )}
           {!data && q.isFetching && (
             <Box sx={{ p: 4, textAlign: "center" }}>

@@ -1,8 +1,8 @@
+import FeedbackAlert from "../common/FeedbackAlert";
 import { useState } from "react";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import {
-  Alert,
   Box,
   Button,
   CircularProgress,
@@ -66,7 +66,7 @@ export default function DynamicForm({
       })}
       sx={{ display: "grid", gap: 1.6 }}
     >
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <FeedbackAlert severity="error">{error}</FeedbackAlert>}
       {fields.map((f) => (
         <Controller
           key={f.name}
@@ -107,7 +107,7 @@ export default function DynamicForm({
                       : f.kind === "number" ? "number" : "text"
                 }
                 error={!!fieldState.error}
-                helperText={fieldState.error?.message}
+                helperText={fieldState.error?.message || f.helperText}
                 slotProps={
                   f.kind === "password"
                     ? {
@@ -138,7 +138,7 @@ export default function DynamicForm({
                           ),
                         },
                       }
-                    : undefined
+                    : f.kind === "number" ? {htmlInput:{min:f.min,max:f.max,step:f.step??"any"}} : undefined
                 }
               >
                 {f.options?.map((o) => (

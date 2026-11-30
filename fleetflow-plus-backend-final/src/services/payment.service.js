@@ -1,6 +1,7 @@
 const { createHmac, timingSafeEqual } = require("node:crypto");
 const Order = require("../model/order.model");
 const { gateway, credentials } = require("../config/razorpay");
+const { gatewayDue } = require("./billing-rules.service");
 const orders = require("./order.service");
 const { apiError } = require("../utils/apiResponse");
 const signature = (secret, body, received) => {
@@ -16,6 +17,8 @@ const signature = (secret, body, received) => {
   );
 };
 async function checkout(order) {
+  if (order.paymentStatus === "paid") return { order: orders.view(order), key: "" };
+  if (gatewayDue(order) < 100) throw apiError(409,"INVALID_GATEWAY_AMOUNT","Payment balance is not payable through Razorpay.");
   const { id: key } = credentials();
   if (!process.env.RAZORPAY_WEBHOOK_SECRET)
     throw apiError(
@@ -46,7 +49,7 @@ async function checkout(order) {
           (x) =>
             x.receipt === order.number &&
             x.notes?.fleetflow_order === order.id &&
-            x.amount === order.price.total &&
+            x.amount === gatewayDue(order) &&
             x.currency === "INR" &&
             /^order_[A-Za-z0-9]+$/.test(x.id),
         );
@@ -70,14 +73,14 @@ async function checkout(order) {
     } else {
       try {
         const remote = await gateway("/orders", {
-          amount: order.price.total,
+          amount: gatewayDue(order),
           currency: "INR",
           receipt: order.number,
           partial_payment: false,
           notes: { fleetflow_order: order.id },
         });
         if (
-          remote.amount !== order.price.total ||
+          remote.amount !== gatewayDue(order) ||
           remote.currency !== "INR" ||
           !/^order_[A-Za-z0-9]+$/.test(remote.id)
         )
@@ -114,7 +117,7 @@ async function checkout(order) {
 async function apply(order, p) {
   if (
     p.order_id !== order.gatewayOrderId ||
-    p.amount !== order.price.total ||
+    p.amount !== gatewayDue(order) ||
     p.currency !== "INR" ||
     !/^pay_[A-Za-z0-9]+$/.test(p.id)
   )
@@ -129,8 +132,8 @@ async function apply(order, p) {
     if (
       remote.id !== order.gatewayOrderId ||
       remote.currency !== "INR" ||
-      remote.amount !== order.price.total ||
-      remote.amount_paid !== order.price.total ||
+      remote.amount !== gatewayDue(order) ||
+      remote.amount_paid !== gatewayDue(order) ||
       remote.status !== "paid"
     )
       throw apiError(
@@ -244,7 +247,7 @@ async function webhook(raw, sig) {
   const gatewayId = p?.order_id || event.payload?.order?.entity?.id;
   if (!gatewayId) return;
   const o = await Order.findOne({ gatewayOrderId: gatewayId });
-  if (!o) return;
+  if (!o) return require("./tip.service").webhook(gatewayId, p);
   if (p?.id && /^pay_[A-Za-z0-9]+$/.test(p.id))
     await apply(o, await gateway(`/payments/${p.id}`));
   else await sync(o);

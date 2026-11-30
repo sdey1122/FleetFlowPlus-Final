@@ -31,8 +31,13 @@ test("relay route rejects unsigned requests, replays and invalid payloads; sends
   assert.equal((await post(body, headers)).status, 409);
   const bad = JSON.stringify({ ...JSON.parse(body), otp: "123", arbitraryHtml: "bad" });
   assert.equal((await post(bad, relayHeaders(secret, bad))).status, 400);
+  const changeEmail = JSON.stringify({ ...JSON.parse(body), purpose: "change-email" });
+  assert.equal((await post(changeEmail, relayHeaders(secret, changeEmail))).status, 200);
+  const badChangeEmail = JSON.stringify({ ...JSON.parse(changeEmail), reverifyToken: "not-needed" });
+  assert.equal((await post(badChangeEmail, relayHeaders(secret, badChangeEmail))).status, 400);
   process.env.EMAIL_RELAY_ENABLED = "false";
   assert.equal((await post(body, relayHeaders(secret, body))).status, 404);
-  assert.equal(deliveries.length, 1);
+  assert.equal(deliveries.length, 2);
+  assert.equal(deliveries[1][0], "change-email");
   assert.equal(deliveries[0][2], "000001");
 });

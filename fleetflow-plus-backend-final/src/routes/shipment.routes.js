@@ -25,6 +25,7 @@ router.post(
   c.quote,
 );
 router.get("/overview", c.overview);
+router.get("/wallet", c.wallet);
 router.get("/orders", c.list);
 router.post("/orders", validate(s.checkout), c.checkout);
 router.get("/orders/:id", c.detail);

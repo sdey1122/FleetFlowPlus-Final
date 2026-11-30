@@ -9,7 +9,7 @@ const rateLimit = require("../middleware/rateLimit.middleware");
 
 const router = express.Router();
 const schema = Joi.object({
-  purpose: Joi.string().valid("verify", "reset").required(),
+  purpose: Joi.string().valid("verify", "reset", "change-email").required(),
   user: Joi.object({
     name: Joi.string().trim().min(3).max(32).required(),
     email: Joi.string()

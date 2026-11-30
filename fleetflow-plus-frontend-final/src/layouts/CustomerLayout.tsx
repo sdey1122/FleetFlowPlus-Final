@@ -31,12 +31,9 @@ import NotificationBell from "../components/notifications/NotificationBell";
 import Loading from "../components/common/Loading";
 import { colors as c } from "../theme/palette";
 import { useAppSelector } from "../hooks/useAppSelector";
-import { useAppDispatch } from "../hooks/useAppDispatch";
-import { authApi } from "../services/api/authApi";
-import { invalidateSessionRequests } from "../services/api/axiosInstance";
-import { sessionCleared } from "../redux/slices/authSlice";
+import { useAuthWorkflows } from "../hooks/useWorkflowApi";
 import { apiError } from "../services/helper/errors";
-import { toast } from "sonner";
+import { feedback } from "../services/helper/feedback";
 const links = [
   { to: "/customer/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/customer/book-shipment", label: "New shipment", icon: PackagePlus },
@@ -45,8 +42,9 @@ const links = [
   { to: "/customer/profile", label: "My account", icon: UserRound },
 ];
 export default function CustomerLayout() {
+  const authActions=useAuthWorkflows();
   const user = useAppSelector((s) => s.auth.user);
-  const dispatch = useAppDispatch();
+
   const navigate = useNavigate();
   const loc = useLocation();
   const [mobile, setMobile] = useState(false),
@@ -54,13 +52,12 @@ export default function CustomerLayout() {
   const logout = async () => {
     setBusy(true);
     try {
-      await authApi.logout();
-      invalidateSessionRequests();
-      dispatch(sessionCleared());
+      await authActions.logout();
+
       navigate("/");
-      toast.success("Signed out successfully.");
+      feedback.success("Signed out successfully.");
     } catch (e) {
-      toast.error(apiError(e).message);
+      feedback.error(apiError(e).message);
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,6 @@
-const { TIERS, PLATFORM_FEE, GST } = require("../constants/shipping");
+const { TIERS, PLATFORM_FEE, GST, FUEL_SURCHARGE_PERCENT } = require("../constants/shipping");
 const { apiError } = require("../utils/apiResponse");
+const { fuelTariff } = require("./billing-rules.service");
 // Integer paise; chargeable weight rounded UP to the next 0.5 kg.
 function price(shipment, distanceMeters) {
   const { weight, length, width, height } = shipment;
@@ -13,6 +14,7 @@ function price(shipment, distanceMeters) {
       "INVALID_MEASUREMENTS",
       "Positive dimensions, weight and distance are required.",
     );
+  if ([length,width,height].some(x=>x>250)) throw apiError(400,"DIMENSION_LIMIT","Length, width and height must each be at most 250 cm.");
   const volumetric = (length * width * height) / 5000;
   const chargeable = Math.ceil(Math.max(weight, volumetric) * 2) / 2;
   if (weight > 100 || chargeable > 100)
@@ -27,14 +29,18 @@ function price(shipment, distanceMeters) {
         t.multiplier) /
         100,
     );
-    const tax = Math.round(((delivery + PLATFORM_FEE) * GST) / 100);
+    const tariff = fuelTariff(distanceMeters, FUEL_SURCHARGE_PERCENT);
+    const fuelCharge = Math.round(delivery * tariff.fuelSurchargePercent / 100);
+    const tax = Math.round(((delivery + fuelCharge + PLATFORM_FEE) * GST) / 100);
     return {
       tier,
       label: t.label,
       delivery,
+      fuelCharge,
+      ...tariff,
       platformFee: PLATFORM_FEE,
       tax,
-      total: delivery + PLATFORM_FEE + tax,
+      total: delivery + fuelCharge + PLATFORM_FEE + tax,
       volumetric,
       chargeable,
       currency: "INR",

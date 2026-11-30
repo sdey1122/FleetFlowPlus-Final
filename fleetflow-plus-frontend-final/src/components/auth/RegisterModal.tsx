@@ -1,12 +1,13 @@
 import DynamicForm from "../forms/DynamicForm";
 import { registerFields } from "./fields";
 import { registerSchema } from "../../services/validation/schemas";
-import { authApi } from "../../services/api/authApi";
+import { useAuthWorkflows } from "../../hooks/useWorkflowApi";
 import { useAuthModal } from "../../hooks/useAuthModal";
 import type { IRegister } from "../../types/interface/IRegister";
-import { toast } from "sonner";
+import { feedback } from "../../services/helper/feedback";
 import ModalLink from "./ModalLink";
 export default function RegisterModal() {
+  const authActions = useAuthWorkflows();
   const modal = useAuthModal();
   return (
     <>
@@ -24,7 +25,7 @@ export default function RegisterModal() {
         submitLabel="Create my account"
         onSubmit={async (v) => {
           const started = Date.now();
-          const r = await authApi.register(v as unknown as IRegister);
+          const r = await authActions.register(v as unknown as IRegister);
           modal.pending({
             email: r.user.email,
             reverifyToken: r.reverifyToken,
@@ -35,9 +36,9 @@ export default function RegisterModal() {
                 ? Number(import.meta.env.VITE_OTP_COOLDOWN || 60) * 1000
                 : 0),
           });
-          if (r.otpSent) toast.success("Check your email for the code.");
+          if (r.otpSent) feedback.success("Check your email for the code.");
           else
-            toast.error(
+            feedback.error(
               "Account created, but email delivery failed. Request a new code.",
             );
           modal.open("verify");

@@ -38,6 +38,7 @@ module.exports = {
   route: Joi.object({ pickup: place, destination: place }),
   checkout: Joi.object({
     quoteId: id,
+    useWallet: Joi.boolean().default(false),
     tier: Joi.string()
       .valid(...Object.keys(TIERS))
       .required(),

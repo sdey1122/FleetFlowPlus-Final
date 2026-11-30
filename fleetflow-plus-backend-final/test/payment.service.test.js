@@ -176,3 +176,6 @@ test("authorized payment prevents another checkout until capture is resolved", a
     (e) => e.code === "PAYMENT_CAPTURE_PENDING",
   );
 });
+
+test('full wallet checkout returns without creating a gateway order',async()=>{init();o.gatewayDue=0;o.walletUsed=o.price.total;o.paymentStatus='paid';const result=await service.checkout(o);assert.equal(result.order.paymentStatus,'paid');assert.equal(creates,0);});
+test('partial wallet order creates Razorpay order for remainder only',async()=>{init();o.walletUsed=2345;o.gatewayDue=10000;const result=await service.checkout(o);assert.equal(remote.amount,10000);assert.equal(result.order.price.total,12345);assert.equal(creates,1);await assert.rejects(()=>service.apply(o,payment('captured')),{code:'PAYMENT_MISMATCH'});});

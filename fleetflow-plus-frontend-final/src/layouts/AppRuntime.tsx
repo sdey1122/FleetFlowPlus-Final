@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { Outlet } from "react-router-dom";
+import { cancelConfirmations } from "../services/helper/feedback";
+import { lazy, Suspense, useEffect } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 import { Box } from "@mui/material";
 import { useSessionBootstrap } from "../hooks/useSessionBootstrap";
 import { useSocket } from "../hooks/useSocket";
@@ -9,6 +10,8 @@ const AuthModal = lazy(() => import("../components/auth/AuthModal"));
 export default function AppRuntime() {
   useSessionBootstrap();
   useSocket();
+  const { pathname } = useLocation();
+  useEffect(() => { cancelConfirmations(); }, [pathname]);
   const active = useAppSelector((s) => s.modal.active);
   return (
     <>

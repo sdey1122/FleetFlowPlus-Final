@@ -7,7 +7,7 @@ router.get("/health", async (req, res) => {
   return res.json({
     success: true,
     message: "FleetFlow Plus is healthy.",
-    release: "part-2-location-notifications-fix-1",
+    release: "part-3-fleet-operations",
   });
 });
 router.use(
@@ -27,4 +27,5 @@ const db = async (req, res, next) => {
 router.use("/notifications", db, require("./notification.routes"));
 router.use("/contact", db, require("./contact.routes"));
 router.use("/shipments", db, require("./shipment.routes"));
+router.use("/fleet", db, require("./fleet.routes"));
 module.exports = router;

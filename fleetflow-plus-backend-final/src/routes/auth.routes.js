@@ -85,4 +85,11 @@ router.post(
   controller.logout,
 );
 router.get("/me", authenticate, controller.me);
+const profile = require("../controller/profile.controller");
+const profileRoles = require("../middleware/role.middleware")("customer", "dispatcher", "driver");
+const profileEmail = require("../validation/profile-email.validation");
+const profileRate = (name, limit) => rate(name, limit, 600, req => req.user.id);
+router.patch("/profile", requireJSON, authenticate, profileRoles, profileRate("profile", 8), validate(require("../validation/profile.validation")), profile.update);
+router.post("/profile/email/request", requireJSON, authenticate, profileRoles, profileRate("profile-email-request", 5), validate(profileEmail.request), profile.requestEmail);
+router.post("/profile/email/verify", requireJSON, authenticate, profileRoles, profileRate("profile-email-verify", 20), validate(profileEmail.verify), profile.verifyEmail);
 module.exports = router;

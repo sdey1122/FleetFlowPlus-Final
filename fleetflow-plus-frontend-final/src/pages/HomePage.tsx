@@ -23,19 +23,16 @@ const JourneyPlanner = lazy(
 const ContactSection = lazy(() => import("../components/home/ContactSection"));
 const roles = [
   {
-    n: "01",
     title: "Customer",
     text: "Start with a destination. Follow your shipments from the first mile to the last.",
     Icon: Package,
   },
   {
-    n: "02",
     title: "Dispatcher",
     text: "Bring fleet coordination, people and assignments into one connected workspace.",
     Icon: Route,
   },
   {
-    n: "03",
     title: "Driver",
     text: "Stay focused on the road with a clear view of your journeys and delivery tasks.",
     Icon: Truck,
@@ -229,7 +226,7 @@ export default function HomePage() {
               gap: 2,
             }}
           >
-            {roles.map(({ n, title, text, Icon }, i) => (
+            {roles.map(({ title, text, Icon }, i) => (
               <Box
                 key={title}
                 sx={{
@@ -252,7 +249,7 @@ export default function HomePage() {
                   }}
                 >
                   <Icon size={34} strokeWidth={1.5} />
-                  <Typography variant="caption">{n} / 03</Typography>
+                  
                 </Box>
                 <Box>
                   <Typography variant="h5" fontWeight={800}>

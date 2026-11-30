@@ -23,21 +23,18 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import Logo from "../common/Logo";
 import NotificationBell from "../notifications/NotificationBell";
 import { useAppSelector } from "../../hooks/useAppSelector";
-import { useAppDispatch } from "../../hooks/useAppDispatch";
 import { useAuthModal } from "../../hooks/useAuthModal";
 import { roleLabels, dashboardPath } from "../../constants/roles";
-import { authApi } from "../../services/api/authApi";
-import { sessionCleared } from "../../redux/slices/authSlice";
-import { invalidateSessionRequests } from "../../services/api/axiosInstance";
+import { useAuthWorkflows } from "../../hooks/useWorkflowApi";
 import { apiError } from "../../services/helper/errors";
 import { colors as c } from "../../theme/palette";
-import { toast } from "sonner";
+import { feedback } from "../../services/helper/feedback";
 export default function Navbar() {
+  const authActions=useAuthWorkflows();
   const { user, status } = useAppSelector((s) => s.auth);
   const pending = useAppSelector((s) => s.modal.pending);
   const modal = useAuthModal();
-  const dispatch = useAppDispatch(),
-    navigate = useNavigate(),
+  const navigate = useNavigate(),
     loc = useLocation();
   const [mobile, setMobile] = useState<HTMLElement | null>(null),
     [account, setAccount] = useState<HTMLElement | null>(null),
@@ -53,14 +50,13 @@ export default function Navbar() {
   const logout = async () => {
     setBusy(true);
     try {
-      await authApi.logout();
-      invalidateSessionRequests();
-      dispatch(sessionCleared());
+      await authActions.logout();
+
       setAccount(null);
       navigate("/");
-      toast.success("Signed out successfully.");
+      feedback.success("Signed out successfully.");
     } catch (e) {
-      toast.error(apiError(e).message);
+      feedback.error(apiError(e).message);
     } finally {
       setBusy(false);
     }

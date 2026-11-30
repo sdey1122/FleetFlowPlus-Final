@@ -139,6 +139,7 @@ const route = (summary, fields, options = {}) => ({
 // API endpoints
 const paths = {
   ...require("./customer.swagger"),
+  ...require("./fleet.swagger"),
   "/health": {
     get: {
       tags: ["Server"],

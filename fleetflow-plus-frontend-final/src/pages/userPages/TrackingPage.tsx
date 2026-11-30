@@ -1,4 +1,6 @@
-import { useState, useCallback } from "react";
+import FeedbackAlert from "../../components/common/FeedbackAlert";
+import { fetchShipmentOrders } from "../../redux/thunks/shipmentThunks";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Box,
@@ -11,24 +13,18 @@ import {
 } from "@mui/material";
 import { Route } from "lucide-react";
 import { useCustomerData } from "../../hooks/useCustomerData";
-import { shipmentApi } from "../../services/api/shipmentApi";
 import { statusLabel, dateTime } from "../../constants/shipment";
 export default function TrackingPage() {
   const [value, setValue] = useState(""),
     [query, setQuery] = useState("");
-  const loader = useCallback(
-    (signal: AbortSignal) => shipmentApi.orders(0, 10, query, "all", signal),
-    [query],
-  );
-  const q = useCustomerData(loader);
+  const q = useCustomerData(fetchShipmentOrders, { page: 0, limit: 10, search: query, payment: "all" });
   return (
     <Box sx={{ display: "grid", gap: 3 }}>
       <Typography variant="h4" fontWeight={850}>
         Track your shipment
       </Typography>
       <Alert severity="info">
-        Recorded order events only. Dispatcher assignment and live driver
-        location will be added in the next phases.
+        Open a shipment to view its live driver location, recorded stops and delivery progress. Location updates depend on the driver sharing GPS.
       </Alert>
       <Paper variant="outlined" sx={{ p: 3, display: "grid", gap: 2 }}>
         <Box
@@ -49,7 +45,7 @@ export default function TrackingPage() {
             Find shipment
           </Button>
         </Box>
-        {q.error && <Alert severity="error">{q.error}</Alert>}
+        {q.error && <FeedbackAlert background severity="error">{q.error}</FeedbackAlert>}
         {q.loading && <Typography>Loading shipments…</Typography>}
         {q.data?.items.map((o) => (
           <Paper
@@ -72,7 +68,7 @@ export default function TrackingPage() {
                 {dateTime(o.createdAt)} IST
               </Typography>
             </Box>
-            <Chip label={statusLabel(o.status)} />
+            <Chip size="small" color={o.status==="delivery_failed"?"error":o.status==="delivered"?"success":"default"} label={statusLabel(o.status, o.deliveryTiming)} />
             <Button component={Link} to={`/customer/orders/${o.id}`}>
               View progress
             </Button>

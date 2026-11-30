@@ -124,7 +124,7 @@ app.get("/", (req, res) =>
   res.json({
     success: true,
     message: "FleetFlow Plus Server Working!",
-    release: "part-2-location-notifications-fix-1",
+    release: "part-3-fleet-operations",
     available_routes: [
       "/health",
       "/api-docs",

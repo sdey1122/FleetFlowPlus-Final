@@ -24,7 +24,7 @@ const body = (properties) => ({
         additionalProperties: false,
         properties,
         required: Object.keys(properties).filter(
-          (k) => !["instructions", "imageData"].includes(k),
+          (k) => !["instructions", "imageData", "useWallet"].includes(k),
         ),
       },
     },
@@ -95,6 +95,9 @@ const shipment = {
   instructions: { type: "string", example: "" },
   declaredSafe: { type: "boolean", example: true },
 };
+const profileBody = body({ bio: {type:"string",maxLength:500}, dob: {type:"string",format:"date",nullable:true,description:"Set once, must be 18+"}, imageData: {type:"string",description:"JPEG/PNG/WebP data URI, max 600 KB"}, removeImage: {type:"boolean",enum:[true]} });
+profileBody.content["application/json"].schema.required = [];
+profileBody.content["application/json"].schema.minProperties = 1;
 module.exports = {
   "/shipments/places": {
     get: endpoint("Search Indian locations", {
@@ -140,7 +143,7 @@ module.exports = {
     }),
     post: endpoint("Create shipment order / Razorpay checkout", {
       requestBody: body({
-        quoteId: id,
+        quoteId: id, useWallet:{type:"boolean"},
         tier: {
           type: "string",
           enum: ["lite", "standard", "prime", "express"],
@@ -210,18 +213,11 @@ module.exports = {
       ],
     }),
   },
-  "/shipments/profile": {
-    patch: endpoint("Update customer bio, DOB and optional profile image", {
-      requestBody: body({
-        bio: string,
-        dob: { type: "string", format: "date", nullable: true },
-        imageData: {
-          type: "string",
-          description: "JPEG/PNG/WebP data URI, maximum 600 KB decoded",
-        },
-      }),
-    }),
-  },
+  "/shipments/wallet": { get: endpoint("Get customer refund wallet balance") },
+  "/shipments/profile": { patch: endpoint("Update customer profile (legacy route)", { requestBody: profileBody, tag: "Account" }) },
+  "/auth/profile": { patch: endpoint("Update your bio, one-time DOB or profile photo", { requestBody: profileBody, tag: "Account" }) },
+  "/auth/profile/email/request": { post: endpoint("Send verification OTP to new email", { requestBody: body({ email: {type:"string",format:"email"}, password:{type:"string",format:"password"} }), tag:"Account" }) },
+  "/auth/profile/email/verify": { post: endpoint("Verify new email and update account", { requestBody: body({ email:{type:"string",format:"email"}, otp:{type:"string",pattern:"^[0-9]{6}$"} }), tag:"Account" }) },
   "/notifications": {
     get: endpoint("List own notifications", { tag: "Notifications" }),
   },

@@ -1,19 +1,21 @@
+import FeedbackAlert from "../common/FeedbackAlert";
 import { apiError } from "../../services/helper/errors";
 import { useNavigate } from "react-router-dom";
 import { useAppSelector } from "../../hooks/useAppSelector";
 import { useAuthModal } from "../../hooks/useAuthModal";
 import { lazy, Suspense, useState, useRef, useEffect } from "react";
-import { Box, Button, Typography, Divider, Chip, Alert } from "@mui/material";
+import { Box, Button, Typography, Divider, Chip } from "@mui/material";
 import { MapPin, LocateFixed, ArrowDownUp, ArrowRight, Route, Clock, } from "lucide-react";
 import type { IPlace } from "../../types/interface/IPlace";
 import type { IRoute } from "../../types/interface/IRoute";
 import { useGeolocation } from "../../hooks/useGeolocation";
-import { routeBetween } from "../../services/api/journeyApi";
+import { useJourneyWorkflows } from "../../hooks/useWorkflowApi";
 import { colors as c } from "../../theme/palette";
 import PlaceField from "./PlaceField";
 import Loading from "../common/Loading";
 const RouteMap = lazy(() => import("./RouteMap"));
 export default function JourneyPlanner() {
+    const {routeBetween}=useJourneyWorkflows();
     const [a, setA] = useState<IPlace | null>(null), [b, setB] = useState<IPlace | null>(null), [route, setRoute] = useState<IRoute | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), [showMap, setShowMap] = useState(false), [revision, setRevision] = useState(0);
     const navigate = useNavigate();
     const user = useAppSelector(s => s.auth.user);
@@ -112,9 +114,7 @@ export default function JourneyPlanner() {
             if (p) setShowMap(true);
             clear();
         }}/>
-        {error && <Alert severity="warning">
-        {error}
-        </Alert>}
+        {error && <FeedbackAlert severity="warning">{error}</FeedbackAlert>}
         <Button variant="contained" onClick={calculate} disabled={busy} endIcon={<ArrowRight size={19}/>} sx={{ py: 1.3 }}>
           {busy ? "Finding your route…" : "Explore my route"}
         </Button>
