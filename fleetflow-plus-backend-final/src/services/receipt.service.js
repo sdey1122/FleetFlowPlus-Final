@@ -79,15 +79,28 @@ function receipt(order, paymentId, res) {
   line("Chargeable weight", `${order.price.chargeable} kg`);
   line("Delivery charge", money(order.price.delivery));
   if (order.price.fuelCharge !== undefined) {
-    const rate = order.price.fuelSurchargePercent !== undefined ? `${order.price.fuelSurchargePercent}% of freight` : order.price.fuelRatePaisePerKm !== undefined ? `INR ${(order.price.fuelRatePaisePerKm / 100).toFixed(2)}/km (original tariff)` : "original tariff";
-    line("Prepaid fuel surcharge", `${money(order.price.fuelCharge)} (${rate}; no extra refuelling charge)`);
+    const rate =
+      order.price.fuelSurchargePercent !== undefined
+        ? `${order.price.fuelSurchargePercent}% of freight`
+        : order.price.fuelRatePaisePerKm !== undefined
+          ? `INR ${(order.price.fuelRatePaisePerKm / 100).toFixed(2)}/km (original tariff)`
+          : "original tariff";
+    line(
+      "Prepaid fuel surcharge",
+      `${money(order.price.fuelCharge)} (${rate}; no extra refuelling charge)`,
+    );
   }
   line("Platform fee", money(order.price.platformFee));
   line("GST (18%)", money(order.price.tax));
   line("Quoted total", money(order.price.total));
   if (order.walletUsed) line("Wallet applied", money(order.walletUsed));
-  if (order.gatewayDue !== undefined) line("Razorpay balance",money(order.gatewayDue));
-  if (order.refund?.status === "credited") line("Delivery failed — refunded to wallet",`${money(order.refund.amount)} | ${date(order.refund.at)}`);
+  if (order.gatewayDue !== undefined)
+    line("Razorpay balance", money(order.gatewayDue));
+  if (order.refund?.status === "credited")
+    line(
+      "Delivery failed — refunded to wallet",
+      `${money(order.refund.amount)} | ${date(order.refund.at)}`,
+    );
   line("Amount paid for this attempt", money(paid ? a.amount : 0));
   if (!paid) line("Failure code", a.errorCode || "PAYMENT_FAILED");
   doc.end();

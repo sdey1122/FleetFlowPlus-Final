@@ -8,7 +8,7 @@ test("prices in integer paise with GST and increasing tier rates", () => {
   for (const x of p) {
     assert.equal(x.total, x.delivery + x.fuelCharge + x.platformFee + x.tax);
     assert.equal(x.tax, Math.round((x.delivery + x.fuelCharge + 5000) * 0.18));
-    assert.equal(x.fuelCharge, Math.round(x.delivery * .22));
+    assert.equal(x.fuelCharge, Math.round(x.delivery * 0.22));
     assert.equal(x.fuelSurchargePercent, 22);
     assert.ok(Number.isInteger(x.total));
   }
@@ -23,4 +23,12 @@ test("rejects overweight, volumetric overweight and nonpositive measurements", (
     assert.throws(() => price(x, 1000));
 });
 
-test('independently rejects dimensions above 250cm, including low-volume long objects',()=>{for(const key of ['length','width','height']){const input={weight:1,length:1,width:1,height:1,[key]:251};assert.throws(()=>price(input,1000),{code:'DIMENSION_LIMIT'});}assert.doesNotThrow(()=>price({weight:1,length:250,width:1,height:1},1000));});
+test("independently rejects dimensions above 250cm, including low-volume long objects", () => {
+  for (const key of ["length", "width", "height"]) {
+    const input = { weight: 1, length: 1, width: 1, height: 1, [key]: 251 };
+    assert.throws(() => price(input, 1000), { code: "DIMENSION_LIMIT" });
+  }
+  assert.doesNotThrow(() =>
+    price({ weight: 1, length: 250, width: 1, height: 1 }, 1000),
+  );
+});

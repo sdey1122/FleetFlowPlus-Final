@@ -17,8 +17,14 @@ const signature = (secret, body, received) => {
   );
 };
 async function checkout(order) {
-  if (order.paymentStatus === "paid") return { order: orders.view(order), key: "" };
-  if (gatewayDue(order) < 100) throw apiError(409,"INVALID_GATEWAY_AMOUNT","Payment balance is not payable through Razorpay.");
+  if (order.paymentStatus === "paid")
+    return { order: orders.view(order), key: "" };
+  if (gatewayDue(order) < 100)
+    throw apiError(
+      409,
+      "INVALID_GATEWAY_AMOUNT",
+      "Payment balance is not payable through Razorpay.",
+    );
   const { id: key } = credentials();
   if (!process.env.RAZORPAY_WEBHOOK_SECRET)
     throw apiError(

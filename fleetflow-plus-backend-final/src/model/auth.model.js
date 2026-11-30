@@ -69,7 +69,16 @@ const schema = new mongoose.Schema(
     },
 
     profileImageCleanup: { type: [String], default: [], select: false },
-    walletCredits: { type: [new mongoose.Schema({id:String,amount:Number,expiresAt:Date},{_id:false})], default: undefined, select: false },
+    walletCredits: {
+      type: [
+        new mongoose.Schema(
+          { id: String, amount: Number, expiresAt: Date },
+          { _id: false },
+        ),
+      ],
+      default: undefined,
+      select: false,
+    },
     walletBalance: { type: Number, default: 0, min: 0, select: false },
     driverLocation: { type: mongoose.Schema.Types.Mixed },
     bio: {

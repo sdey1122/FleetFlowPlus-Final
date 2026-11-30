@@ -17,9 +17,14 @@ const assertId = (id) => {
 const view = (o) => {
   const x = o.toObject ? o.toObject() : o;
   const { __v, gatewayState, operations, activeAssignment, ...rest } = x;
-  // Operational data is separately exposed through the authorized fleet detail endpoint.
 
-  return { ...rest, id: String(x._id), ...(x.status === "delivered" && operations?.approval?.mode ? { deliveryTiming: operations.approval.mode } : {}) };
+  return {
+    ...rest,
+    id: String(x._id),
+    ...(x.status === "delivered" && operations?.approval?.mode
+      ? { deliveryTiming: operations.approval.mode }
+      : {}),
+  };
 };
 async function quote(user, shipment) {
   const [pickup, destination] = await Promise.all([
@@ -77,7 +82,8 @@ async function publish(order) {
         `${order.number} — ready for dispatcher assignment.`,
         "order",
       );
-      if (order.status === "awaiting_dispatch") await require("./fleet.service").ready(order);
+      if (order.status === "awaiting_dispatch")
+        await require("./fleet.service").ready(order);
     }
   });
 }
@@ -108,34 +114,75 @@ async function create(user, { quoteId, tier, useWallet = false }) {
     const session = await mongoose.startSession();
     try {
       o = await session.withTransaction(async () => {
-        const existing = await Order.findOne({ customer: user.id, quoteId }).session(session);
+        const existing = await Order.findOne({
+          customer: user.id,
+          quoteId,
+        }).session(session);
         if (existing) {
-          if (existing.price.tier !== tier) throw apiError(409, "QUOTE_ALREADY_USED", "Quote already used.");
+          if (existing.price.tier !== tier)
+            throw apiError(409, "QUOTE_ALREADY_USED", "Quote already used.");
           return existing;
         }
-        const {walletUsed,gatewayDue} = await wallet.debit(user.id,p.total,useWallet,session);
+        const { walletUsed, gatewayDue } = await wallet.debit(
+          user.id,
+          p.total,
+          useWallet,
+          session,
+        );
         const at = new Date();
         const fullyPaid = gatewayDue === 0;
-        const [created] = await Order.create([{
-      customer: user.id,
-      quoteId: q.id,
-      number: `FFP-${suffix}`,
-      trackingId: `TRK-${suffix}`,
-      customerSnapshot: {
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-      },
-      shipment: q.shipment,
-      route: { distance: q.route.distance, duration: q.route.duration },
-      price: p,
-      walletUsed, gatewayDue,
-      ...(fullyPaid ? {paymentStatus:"paid",status:"awaiting_dispatch",paidAt:at,paidPaymentId:`wallet_${suffix}`,attempts:[{paymentId:`wallet_${suffix}`,status:"captured",amount:walletUsed,method:"wallet",at}]} : {}),
-      timeline: [{ event: "Order placed", at }, ...(fullyPaid ? [{event:"Payment completed — wallet",at},{event:"Awaiting dispatch",at}] : [])],
-        }],{session});
+        const [created] = await Order.create(
+          [
+            {
+              customer: user.id,
+              quoteId: q.id,
+              number: `FFP-${suffix}`,
+              trackingId: `TRK-${suffix}`,
+              customerSnapshot: {
+                name: user.name,
+                email: user.email,
+                phone: user.phone,
+              },
+              shipment: q.shipment,
+              route: { distance: q.route.distance, duration: q.route.duration },
+              price: p,
+              walletUsed,
+              gatewayDue,
+              ...(fullyPaid
+                ? {
+                    paymentStatus: "paid",
+                    status: "awaiting_dispatch",
+                    paidAt: at,
+                    paidPaymentId: `wallet_${suffix}`,
+                    attempts: [
+                      {
+                        paymentId: `wallet_${suffix}`,
+                        status: "captured",
+                        amount: walletUsed,
+                        method: "wallet",
+                        at,
+                      },
+                    ],
+                  }
+                : {}),
+              timeline: [
+                { event: "Order placed", at },
+                ...(fullyPaid
+                  ? [
+                      { event: "Payment completed — wallet", at },
+                      { event: "Awaiting dispatch", at },
+                    ]
+                  : []),
+              ],
+            },
+          ],
+          { session },
+        );
         return created;
       });
-    } finally { await session.endSession(); }
+    } finally {
+      await session.endSession();
+    }
   } catch (e) {
     if (e.code !== 11000) throw e;
     o = await Order.findOne({ customer: user.id, quoteId });
@@ -250,7 +297,13 @@ async function overview(user, months = 12, year, grouping = "weekly") {
               createdAt: 1,
               paymentStatus: 1,
               status: 1,
-              deliveryTiming: { $cond: [{ $eq: ["$status", "delivered"] }, "$operations.approval.mode", "$$REMOVE"] },
+              deliveryTiming: {
+                $cond: [
+                  { $eq: ["$status", "delivered"] },
+                  "$operations.approval.mode",
+                  "$$REMOVE",
+                ],
+              },
               price: 1,
             },
           },
@@ -259,15 +312,46 @@ async function overview(user, months = 12, year, grouping = "weekly") {
     },
   ]);
   const [tipTotals, recentTips, account, walletEntries] = await Promise.all([
-    Tip.aggregate([{ $match:{customer,status:"paid"} },{$group:{_id:null,total:{$sum:"$amount"},count:{$sum:1}}}]),
-    Tip.find({customer,status:"paid"}).select("shipment amount paidAt paymentId").sort({paidAt:-1}).limit(30).lean(),
+    Tip.aggregate([
+      { $match: { customer, status: "paid" } },
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+    ]),
+    Tip.find({ customer, status: "paid" })
+      .select("shipment amount paidAt paymentId")
+      .sort({ paidAt: -1 })
+      .limit(30)
+      .lean(),
     wallet.summary(user.id),
-    Order.find({customer,$or:[{walletUsed:{$gt:0}},{"refund.status":"credited"}]}).select("number walletUsed refund createdAt").sort({updatedAt:-1}).limit(30).lean(),
+    Order.find({
+      customer,
+      $or: [{ walletUsed: { $gt: 0 } }, { "refund.status": "credited" }],
+    })
+      .select("number walletUsed refund createdAt")
+      .sort({ updatedAt: -1 })
+      .limit(30)
+      .lean(),
   ]);
   return {
-    wallet: {...account, entries:walletEntries.map(x=>({id:String(x._id),number:x.number,used:x.walletUsed||0,createdAt:x.createdAt,refund:x.refund}))},
-    tipsGiven:tipTotals[0]?.total||0, tipCount:tipTotals[0]?.count||0, recentTips:recentTips.map(t=>({id:String(t._id),shipment:String(t.shipment),amount:t.amount,paidAt:t.paidAt,paymentId:t.paymentId})),
-    refunds:account.refundedCredit||0,
+    wallet: {
+      ...account,
+      entries: walletEntries.map((x) => ({
+        id: String(x._id),
+        number: x.number,
+        used: x.walletUsed || 0,
+        createdAt: x.createdAt,
+        refund: x.refund,
+      })),
+    },
+    tipsGiven: tipTotals[0]?.total || 0,
+    tipCount: tipTotals[0]?.count || 0,
+    recentTips: recentTips.map((t) => ({
+      id: String(t._id),
+      shipment: String(t.shipment),
+      amount: t.amount,
+      paidAt: t.paidAt,
+      paymentId: t.paymentId,
+    })),
+    refunds: account.refundedCredit || 0,
     summary: result?.summary[0] || {
       totalOrders: 0,
       paid: 0,

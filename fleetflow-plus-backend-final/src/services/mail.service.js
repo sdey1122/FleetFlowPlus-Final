@@ -42,24 +42,28 @@ const sendViaSMTP = async (purpose, user, otp, reverifyToken) => {
   const verify = purpose === "verify";
 
   const changeEmail = purpose === "change-email";
-  const html = changeEmail ? require("../templates/email/changeEmail.template")({ otp }) : verify
-    ? verifyTemplate({
-        name: user.name,
-        otp,
-      })
-    : resetTemplate({
-        name: user.name,
-        otp,
-      });
+  const html = changeEmail
+    ? require("../templates/email/changeEmail.template")({ otp })
+    : verify
+      ? verifyTemplate({
+          name: user.name,
+          otp,
+        })
+      : resetTemplate({
+          name: user.name,
+          otp,
+        });
 
   const mailOptions = {
     from: process.env.EMAIL_FROM,
 
     to: user.email,
 
-    subject: changeEmail ? "FleetFlow Plus — Confirm your new email address" : verify
-      ? "Welcome to FleetFlow Plus — Verify your email"
-      : "FleetFlow Plus Security — Password reset request",
+    subject: changeEmail
+      ? "FleetFlow Plus — Confirm your new email address"
+      : verify
+        ? "Welcome to FleetFlow Plus — Verify your email"
+        : "FleetFlow Plus Security — Password reset request",
 
     html,
 
@@ -67,7 +71,11 @@ const sendViaSMTP = async (purpose, user, otp, reverifyToken) => {
       Hi ${user.name},
 
       Your FleetFlow Plus ${
-        changeEmail ? "email change verification" : verify ? "verification" : "password reset"
+        changeEmail
+          ? "email change verification"
+          : verify
+            ? "verification"
+            : "password reset"
       } code is ${otp}.
 
       Valid for ${getEnv().otpTTL} seconds from generation.

@@ -79,4 +79,10 @@ exports.webhook = async (req, res) => {
   res.json({ success: true });
 };
 
-exports.wallet = async (req,res) => success(res,200,"Wallet balance",await require("../services/wallet.service").summary(req.user.id));
+exports.wallet = async (req, res) =>
+  success(
+    res,
+    200,
+    "Wallet balance",
+    await require("../services/wallet.service").summary(req.user.id),
+  );

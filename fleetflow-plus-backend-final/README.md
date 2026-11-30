@@ -44,17 +44,17 @@ Open http://localhost:6050/health (requires MongoDB and Redis) and http://localh
 
 Use `Content-Type: application/json` on POST requests and `X-FleetFlow-Client: web` on refresh/logout. Postman should retain the refresh cookie. Browser Axios must use `withCredentials: true`, and send the custom header on those routes. Login and refresh return `data.accessToken` in JSON; the refresh JWT is HttpOnly cookie only. For protected requests use `Authorization: Bearer <accessToken>`.
 
-| Method | Path | JSON body |
-|---|---|---|
-| POST | /auth/register | name, email, phone (E.164), role, password, confirmPassword |
-| POST | /auth/verify-email | email, otp (string) |
-| POST | /auth/resend-otp | reverifyToken |
-| POST | /auth/login | email, password |
-| GET | /auth/me | none; bearer token |
-| POST | /auth/refresh-token | {} and cookie + custom header |
-| POST | /auth/forgot-password | email |
-| POST | /auth/reset-password | email, otp, password, confirmPassword |
-| POST | /auth/logout | {} and cookie + custom header |
+| Method | Path                  | JSON body                                                   |
+| ------ | --------------------- | ----------------------------------------------------------- |
+| POST   | /auth/register        | name, email, phone (E.164), role, password, confirmPassword |
+| POST   | /auth/verify-email    | email, otp (string)                                         |
+| POST   | /auth/resend-otp      | reverifyToken                                               |
+| POST   | /auth/login           | email, password                                             |
+| GET    | /auth/me              | none; bearer token                                          |
+| POST   | /auth/refresh-token   | {} and cookie + custom header                               |
+| POST   | /auth/forgot-password | email                                                       |
+| POST   | /auth/reset-password  | email, otp, password, confirmPassword                       |
+| POST   | /auth/logout          | {} and cookie + custom header                               |
 
 Example registration (replace email with your own real mailbox):
 

@@ -77,7 +77,11 @@ const schema = new mongoose.Schema(
       default: null,
     },
     activeAssignment: { type: Boolean, default: false },
-    vehicle: { type: mongoose.Schema.Types.ObjectId, ref: "FleetVehicle", default: null },
+    vehicle: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "FleetVehicle",
+      default: null,
+    },
     operations: { type: mongoose.Schema.Types.Mixed },
     timeline: {
       type: [new mongoose.Schema({ event: String, at: Date }, { _id: false })],
