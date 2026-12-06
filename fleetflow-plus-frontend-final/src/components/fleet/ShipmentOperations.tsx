@@ -207,14 +207,16 @@ export default function ShipmentOperations({
             : "Last GPS"}
           : {dateTime(loc.at)} IST
           {loc.source !== "manual" && loc.accuracy !== undefined
-            ? ` · accuracy ±${Math.round(loc.accuracy)} m`
+            ? ` - accuracy ±${Math.round(loc.accuracy)} m`
             : ""}
-          {loc.label ? ` · ${loc.label}` : ""}.{" "}
+          {loc.label ? ` - ${loc.label}` : ""}.{" "}
           {ended
             ? "Tracking ended for this parcel."
-            : fresh
-              ? ""
-              : "Location may be stale."}
+            : loc.source === "manual"
+              ? "Self-reported position is retained until another report or explicit GPS resume."
+              : fresh
+                ? ""
+                : "Location may be stale."}
         </Typography>
       )}
       {!loc && (
@@ -228,25 +230,25 @@ export default function ShipmentOperations({
         <Stack direction="row" gap={1} alignItems="center">
           <Truck size={20} />
           <Typography>
-            {op.vehicleSnapshot.registration} · {op.driverName}
+            {op.vehicleSnapshot.registration} - {op.driverName}
           </Typography>
         </Stack>
       )}
       {internal && op?.plan && (
         <Typography variant="body2">
           {(op.plan.loadCount || 1) > 1
-            ? `Combined vehicle fuel plan · ${op.plan.loadCount} parcels`
+            ? `Combined vehicle fuel plan - ${op.plan.loadCount} parcels`
             : "Vehicle fuel plan"}
-          : {op.plan.distanceKm} km · Estimated fuel {op.plan.estimatedLitres} L
-          · Reserve {op.plan.reserveLitres} L
+          : {op.plan.distanceKm} km - Estimated fuel {op.plan.estimatedLitres} L
+          - Reserve {op.plan.reserveLitres} L
         </Typography>
       )}
       {internal && op?.plan?.needsRefuel && (
         <Alert severity="warning">
-          Planned additional fuel: {op.plan.additionalLitres} L · Minimum
-          estimated top-ups: {op.plan.estimatedRefuelStops} · Dispatcher
+          Planned additional fuel: {op.plan.additionalLitres} L - Minimum
+          estimated top-ups: {op.plan.estimatedRefuelStops} - Dispatcher
           planned: {op.plan.plannedRefuelStops ?? op.plan.estimatedRefuelStops}{" "}
-          · Internal fuel purchase estimate{" "}
+          - Internal fuel purchase estimate{" "}
           {money(op.plan.estimatedRefuelCost ?? 0)}.{" "}
           {op.plan.preDepartureRefuel ? "Refuel before departure. " : ""}
           Customer invoice remains unchanged.
@@ -267,7 +269,7 @@ export default function ShipmentOperations({
       )}
       {op?.customerReceivedAt && (
         <Chip
-          label={`Customer confirmed receipt · ${dateTime(op.customerReceivedAt)} IST`}
+          label={`Customer confirmed receipt - ${dateTime(op.customerReceivedAt)} IST`}
           color="success"
           sx={{ justifySelf: "start" }}
         />
@@ -277,13 +279,13 @@ export default function ShipmentOperations({
           {op.approval.mode === "early"
             ? "Delivered ahead of schedule — dispatcher confirmed"
             : "Delivery approved by dispatcher"}
-          {op.approval.reason ? ` · ${op.approval.reason}` : ""} ·{" "}
+          {op.approval.reason ? ` - ${op.approval.reason}` : ""} -{" "}
           {dateTime(op.approval.at)} IST
         </Alert>
       )}
       {internal && op?.refuelCount !== undefined && (
         <Typography variant="body2">
-          Reported refuelling stops: {op.refuelCount} · No extra customer
+          Reported refuelling stops: {op.refuelCount} - No extra customer
           charge.
         </Typography>
       )}
@@ -292,7 +294,7 @@ export default function ShipmentOperations({
           <Divider />
           <Typography fontWeight={800}>Parcel inspection</Typography>
           <Typography variant="body2">
-            {statusLabel(op.inspection.condition)} · {op.inspection.weight} kg ·{" "}
+            {statusLabel(op.inspection.condition)} - {op.inspection.weight} kg -{" "}
             {op.inspection.length} × {op.inspection.width} ×{" "}
             {op.inspection.height} cm
           </Typography>
@@ -328,15 +330,15 @@ export default function ShipmentOperations({
           <MapPin size={18} />
           <Box>
             <Typography fontWeight={700}>
-              {statusLabel(e.type || "stop")} · {dateTime(e.at)} IST
+              {statusLabel(e.type || "stop")} - {dateTime(e.at)} IST
             </Typography>
             <Typography variant="body2">
               {e.note}
               {e.locationUnreported
-                ? " · Manual report (GPS not recorded)"
+                ? " - Manual report (GPS not recorded)"
                 : ""}
               {internal && e.fuelLitres !== undefined
-                ? ` · ${e.fuelLitres} L`
+                ? ` - ${e.fuelLitres} L`
                 : ""}
             </Typography>
           </Box>

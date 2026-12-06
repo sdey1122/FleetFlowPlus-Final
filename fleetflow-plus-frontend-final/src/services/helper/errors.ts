@@ -27,8 +27,10 @@ export const apiError = (error: unknown): IApiError => {
       };
     return {
       message: error.response?.status
-        ? `Request failed (HTTP ${error.response.status}).`
-        : "Connection unavailable. Please try again.",
+        ? [502, 503, 504].includes(error.response.status)
+          ? "Backend service is temporarily unavailable. Check the backend server and try again."
+          : `Request failed (HTTP ${error.response.status}).`
+        : "Cannot reach the backend service. Check that the backend is running and try again.",
     };
   }
   if (

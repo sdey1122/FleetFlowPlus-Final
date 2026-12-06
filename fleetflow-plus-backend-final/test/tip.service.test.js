@@ -63,6 +63,15 @@ const hmac = (body) =>
   crypto.createHmac("sha256", "secret").update(body).digest("hex");
 const old = Module._load;
 Module._load = function (name, ...args) {
+  if (name === "mongoose")
+    return {
+      startSession: async () => ({
+        withTransaction: async (fn) => fn(),
+        endSession: async () => {},
+      }),
+    };
+  if (name === "../model/auth.model")
+    return { updateOne: async () => ({ matchedCount: 1 }) };
   if (name === "../model/tip.model") return model;
   if (name === "../model/order.model")
     return {

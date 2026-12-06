@@ -1,5 +1,4 @@
 const { apiError } = require("../utils/apiResponse");
-// Calendar dates, not elapsed milliseconds; use the operating timezone (India).
 const calendarToday = (now = new Date()) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",

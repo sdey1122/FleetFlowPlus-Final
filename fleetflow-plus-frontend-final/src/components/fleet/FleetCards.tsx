@@ -219,7 +219,7 @@ export function VehicleCard({
         {v.registration}
       </Typography>
       <Typography variant="body2">
-        {v.name} · {v.capacityKg} kg payload
+        {v.name} - {v.capacityKg} kg payload
       </Typography>
       <Typography variant="caption" color="text.secondary">
         Branch: {v.branch.label}
@@ -228,7 +228,7 @@ export function VehicleCard({
         Recorded position:{" "}
         {v.location.label ||
           `${v.location.lat.toFixed(4)}, ${v.location.lon.toFixed(4)}`}
-        {v.location.at ? ` · ${dateTime(v.location.at)}` : ""}
+        {v.location.at ? ` - ${dateTime(v.location.at)}` : ""}
       </Typography>
       <Stack direction="row" gap={1} alignItems="center">
         <Fuel size={18} />
@@ -249,7 +249,7 @@ export function VehicleCard({
         }}
       />
       <Typography variant="caption">
-        {v.kmPerLitre} km/L · {Math.floor(v.fuelLitres * v.kmPerLitre)} km
+        {v.kmPerLitre} km/L - {Math.floor(v.fuelLitres * v.kmPerLitre)} km
         nominal range
       </Typography>
       {v.fuelUpdatedAt && (

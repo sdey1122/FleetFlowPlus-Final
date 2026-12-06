@@ -13,7 +13,6 @@ async function request(path, params = {}, body) {
   const url = new URL(`https://api.heigit.org${apiPath}`);
   for (const [k, v] of Object.entries(params))
     url.searchParams.set(k, String(v));
-  // GET geocoding uses the documented api_key parameter; POST directions uses Authorization.
   if (!body) url.searchParams.set("api_key", apiKey);
   let r;
   try {

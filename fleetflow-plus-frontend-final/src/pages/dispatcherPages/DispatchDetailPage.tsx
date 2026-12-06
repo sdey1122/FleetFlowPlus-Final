@@ -1,3 +1,4 @@
+import { dispatchPath } from "../../services/helper/dispatchScope";
 import FeedbackAlert from "../../components/common/FeedbackAlert";
 import { fetchFleetOrder } from "../../redux/thunks/fleetThunks";
 import DispatchFinancialPanel from "../../components/fleet/DispatchFinancialPanel";
@@ -14,7 +15,7 @@ export default function DispatchDetailPage() {
     <Box sx={{ display: "grid", gap: 2 }}>
       <Button
         component={Link}
-        to="/dispatcher/history"
+        to={dispatchPath("history")}
         sx={{ justifySelf: "start" }}
       >
         Back to dispatch history

@@ -50,7 +50,8 @@ function notify(kind: MessageKind, message: string) {
   if (!message.trim()) return;
   if (
     typeof window !== "undefined" &&
-    !isDashboardPath(window.location.pathname)
+    (!isDashboardPath(window.location.pathname) ||
+      /^\/admin(?:\/|$)/i.test(window.location.pathname))
   ) {
     toast[kind](message);
     return;
@@ -63,12 +64,47 @@ export const feedback = {
   warning: (message: string) => notify("warning", message),
   info: (message: string) => notify("info", message),
 };
-export const confirmModal = (message: string, title = "Confirm action") =>
-  new Promise<boolean>((resolve) =>
+let adminConfirmation: { cancel: () => void } | undefined;
+export const confirmModal = (
+  message: string,
+  title = "Confirm action",
+  forceDialog = false,
+) => {
+  if (
+    !forceDialog &&
+    typeof window !== "undefined" &&
+    /^\/admin(?:\/|$)/i.test(window.location.pathname)
+  ) {
+    adminConfirmation?.cancel();
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      let id: string | number;
+      const finish = (value: boolean) => {
+        if (settled) return;
+        settled = true;
+        adminConfirmation = undefined;
+        resolve(value);
+        toast.dismiss(id);
+      };
+      id = toast.warning(title, {
+        description: message,
+        duration: Infinity,
+        closeButton: true,
+        action: { label: "Confirm", onClick: () => finish(true) },
+        cancel: { label: "Cancel", onClick: () => finish(false) },
+        onDismiss: () => finish(false),
+        onAutoClose: () => finish(false),
+      });
+      adminConfirmation = { cancel: () => finish(false) };
+    });
+  }
+  return new Promise<boolean>((resolve) =>
     enqueue("confirm", message, title, resolve),
   );
+};
 
 export function clearFeedback() {
+  adminConfirmation?.cancel();
   const previous = items;
   items = [];
   backgroundSeen.clear();
@@ -76,6 +112,7 @@ export function clearFeedback() {
   previous.forEach((item) => item.settle?.(false));
 }
 export function cancelConfirmations() {
+  adminConfirmation?.cancel();
   const previous = items.filter((item) => item.kind === "confirm");
   if (!previous.length) return;
   items = items.filter((item) => item.kind !== "confirm");

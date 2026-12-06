@@ -1,3 +1,4 @@
+const accountStatus = require("./account-status");
 const notification = require("./notification.service");
 const bcrypt = require("bcryptjs");
 const User = require("../model/auth.model");
@@ -14,6 +15,7 @@ const publicUser = (u) => ({
   email: u.email,
   phone: u.phone,
   role: u.role,
+  staffStatus: accountStatus.status(u),
   isEmailVerified: u.isEmailVerified,
   profileImage: u.profileImage,
   bio: u.bio,
@@ -84,6 +86,7 @@ const register = async (data) => {
     phone: data.phone,
     role: data.role,
     password: hashedPassword,
+    ...(accountStatus.staff(data) ? { staffStatus: "pending" } : {}),
   });
 
   await notification.registered(user);
@@ -113,7 +116,15 @@ const verifyEmail = async ({ email, otp }) => {
   await consumeOTP("verify", email, otp);
   const verified = await User.findOneAndUpdate(
     { _id: user.id, isEmailVerified: false },
-    { $set: { isEmailVerified: true, verifiedAt: new Date() } },
+    {
+      $set: {
+        isEmailVerified: true,
+        verifiedAt: new Date(),
+        ...(accountStatus.staff(user) && !user.staffStatus
+          ? { staffStatus: "pending" }
+          : {}),
+      },
+    },
     { new: true },
   );
   if (!verified)
@@ -160,6 +171,7 @@ const login = async ({ email, password }) => {
       "Verify your email before logging in.",
       { email: user.email, reverifyToken: reverify(user) },
     );
+  accountStatus.assertActive(user);
   const session = await createSession(user);
   await notification.security(
     user,
@@ -171,7 +183,11 @@ const login = async ({ email, password }) => {
 const refresh = async (token) => {
   const claims = verifyToken("refresh", token);
   const user = await User.findById(claims.sub).select("+sessionVersion");
-  if (!user?.isEmailVerified || user.sessionVersion !== claims.sv)
+  if (
+    !user?.isEmailVerified ||
+    !accountStatus.allowed(user) ||
+    user.sessionVersion !== claims.sv
+  )
     throw apiError(401, "SESSION_EXPIRED", "Please log in again.");
   return {
     user: publicUser(user),

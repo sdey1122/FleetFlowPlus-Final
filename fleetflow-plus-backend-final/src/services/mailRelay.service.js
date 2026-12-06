@@ -17,14 +17,13 @@ const sendViaRelay = async (purpose, user, otp, reverifyToken) => {
       method: "POST",
       headers: relayHeaders(process.env.EMAIL_SERVICE_SECRET, body),
       body,
-      redirect: "error", // never forward signed credentials to another origin
+      redirect: "error",
       signal: AbortSignal.timeout(45000),
     });
     const result = await response.json();
     if (!response.ok || result.success !== true)
       throw new Error("Relay rejected delivery");
   } catch {
-    // No automatic retry: a timeout can occur after SMTP accepted the message.
     const error = new Error("Remote OTP email delivery failed");
     error.code = "EMAIL_RELAY_FAILED";
     throw error;

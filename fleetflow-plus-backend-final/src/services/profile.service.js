@@ -58,7 +58,7 @@ async function update(user, body) {
   const changes = {};
   if (body.bio !== undefined) changes.bio = body.bio;
   const dob = dobChange(current.dob, body.dob);
-  const filter = { _id: user.id };
+  const filter = { _id: user.id, deletedAt: null };
   if (dob !== undefined) {
     changes.dob = dob;
     filter.dob = null;
@@ -163,4 +163,4 @@ async function update(user, body) {
     ...(pending ? { imageCleanupPending: true } : {}),
   };
 }
-module.exports = { update };
+module.exports = { update, cleanup };

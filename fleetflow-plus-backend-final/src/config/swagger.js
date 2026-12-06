@@ -140,6 +140,7 @@ const route = (summary, fields, options = {}) => ({
 const paths = {
   ...require("./customer.swagger"),
   ...require("./fleet.swagger"),
+  ...require("./admin.swagger"),
   "/health": {
     get: {
       tags: ["Server"],

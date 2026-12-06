@@ -36,7 +36,7 @@ export default function PriceBreakdown({ price }: { price: IPrice }) {
       )}
       {price.referenceFuelLitres !== undefined && (
         <Typography variant="caption" color="text.secondary">
-          Reference journey fuel: {price.referenceFuelLitres.toFixed(1)} L · 300
+          Reference journey fuel: {price.referenceFuelLitres.toFixed(1)} L - 300
           L planning bands.
         </Typography>
       )}
@@ -54,7 +54,7 @@ export default function PriceBreakdown({ price }: { price: IPrice }) {
         </Typography>
       </Box>
       <Typography variant="caption" color="text.secondary">
-        Chargeable weight {price.chargeable} kg · Volumetric weight{" "}
+        Chargeable weight {price.chargeable} kg - Volumetric weight{" "}
         {price.volumetric.toFixed(2)} kg
       </Typography>
     </Box>

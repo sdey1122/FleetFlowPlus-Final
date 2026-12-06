@@ -82,7 +82,7 @@ export default function DispatchFinancialPanel({
       </Typography>
       {order.operations?.failureReport && (
         <Alert severity="warning">
-          Driver issue report: {order.operations.failureReport.reason} ·{" "}
+          Driver issue report: {order.operations.failureReport.reason} -{" "}
           {dateTime(order.operations.failureReport.at)} IST. Check parcel
           recovery before finalizing a failure.
         </Alert>

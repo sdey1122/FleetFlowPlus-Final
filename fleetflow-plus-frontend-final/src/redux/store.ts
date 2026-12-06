@@ -1,3 +1,4 @@
+import admin, { resetAdmin } from "./slices/adminSlice";
 import { clearFeedback } from "../services/helper/feedback";
 import {
   configureStore,
@@ -17,9 +18,18 @@ import type { IAuthState } from "../types/interface/IAuthState";
 import type { IModalState } from "../types/interface/IModalState";
 const listener = createListenerMiddleware();
 export const store = configureStore({
-  reducer: { auth, workflows, resources, driverTips, modal, notifications },
+  reducer: {
+    admin,
+    auth,
+    workflows,
+    resources,
+    driverTips,
+    modal,
+    notifications,
+  },
   devTools: import.meta.env.DEV
     ? {
+        maxAge: 30,
         actionSanitizer: <A>(action: A): A => {
           const { type } = action as { type?: unknown };
           if (
@@ -74,6 +84,7 @@ listener.startListening({
       resetPassword.fulfilled.match(action)
     ) {
       clearFeedback();
+      api.dispatch(resetAdmin());
       api.dispatch(resetNotifications());
       api.dispatch(resetDriverTips());
       api.dispatch(resetResources());

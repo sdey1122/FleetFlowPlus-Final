@@ -26,6 +26,10 @@
       "destination": "https://fleetflowplus-final.onrender.com/fleet/:path*"
     },
     {
+      "source": "/admin-api/:path*",
+      "destination": "https://fleetflowplus-final.onrender.com/admin-api/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

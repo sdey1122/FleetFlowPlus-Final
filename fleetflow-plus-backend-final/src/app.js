@@ -21,16 +21,12 @@ const backendOrigins = [
 ]
   .filter((value) => value?.trim())
   .map((value) => new URL(value.trim()).origin);
-// Allowed CORS origins
 const allowed = new Set([
-  // Frontend origin
   env.frontend,
   ...(process.env.LOCAL_FRONTEND_ORIGIN === "http://localhost:5173"
     ? ["http://localhost:5173"]
     : []),
-  // Localhost, Render and Vercel backend origins
   ...backendOrigins,
-  // Local frontend development origins
   ...(!env.production
     ? [
         "http://localhost:3000",
@@ -46,7 +42,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// Helmet security middleware
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -86,10 +81,10 @@ app.post(
     await require("./config/dbcon")();
     next();
   },
+  require("./middleware/audit.middleware"),
   require("./controller/shipment.controller").webhook,
 );
 
-// Global CORS middleware
 app.use(
   cors({
     origin: (origin, callback) => {

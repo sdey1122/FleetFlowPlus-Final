@@ -6,7 +6,12 @@ const schema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-    slot: { type: Number, min: 1, max: 5, required: true },
+    slot: {
+      type: Number,
+      min: 1,
+      required: true,
+      validate: Number.isSafeInteger,
+    },
     registration: { type: String, required: true, unique: true },
     name: { type: String, required: true },
     capacityKg: { type: Number, required: true },

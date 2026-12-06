@@ -72,15 +72,16 @@ const event = Joi.object({
     then: Joi.forbidden(),
     otherwise: Joi.required(),
   }),
-  recipient: Joi.string()
-    .trim()
-    .min(2)
-    .max(80)
-    .when("event", {
-      is: "deliver",
-      then: Joi.required(),
-      otherwise: Joi.forbidden(),
-    }),
+  manualLocation: point.when("manualReport", {
+    is: true,
+    then: Joi.optional(),
+    otherwise: Joi.forbidden(),
+  }),
+  recipient: Joi.string().trim().min(2).max(80).when("event", {
+    is: "deliver",
+    then: Joi.required(),
+    otherwise: Joi.forbidden(),
+  }),
 });
 const tip = Joi.object({
   amount: Joi.number().integer().min(1000).max(100000).required(),
@@ -101,15 +102,11 @@ const reposition = Joi.object({
 const plan = Joi.object({ vehicleId: id.required() });
 const finalize = Joi.object({
   mode: Joi.string().valid("normal", "early").required(),
-  reason: Joi.string()
-    .trim()
-    .min(3)
-    .max(300)
-    .when("mode", {
-      is: "early",
-      then: Joi.required(),
-      otherwise: Joi.optional(),
-    }),
+  reason: Joi.string().trim().min(3).max(300).when("mode", {
+    is: "early",
+    then: Joi.required(),
+    otherwise: Joi.optional(),
+  }),
 });
 module.exports = {
   failure: Joi.object({

@@ -9,7 +9,16 @@ const errorHandler = (error, req, res, next) => {
       ? error.status
       : 500;
   if (status >= 500)
-    console.error("Request failed:", error.name, error.code || "");
+    console.error(
+      "Request failed:",
+      req.method,
+      req.path,
+      error.name,
+      error.code || "",
+      ...(process.env.NODE_ENV !== "production"
+        ? [String(error.message || "").slice(0, 300)]
+        : []),
+    );
   return res.status(status).json({
     success: false,
     code: duplicate

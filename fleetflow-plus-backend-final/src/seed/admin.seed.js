@@ -30,6 +30,12 @@ const run = async () => {
     console.log("Admin already exists. No changes made.");
     return;
   }
+  if (await User.exists({ role: ROLES.ADMIN, deletedAt: null })) {
+    console.log(
+      "An administrator already exists. No changes made. Use the current verified email to sign in.",
+    );
+    return;
+  }
   await User.create({
     name: value.name,
     email: value.email,

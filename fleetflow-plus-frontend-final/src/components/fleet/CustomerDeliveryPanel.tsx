@@ -34,7 +34,7 @@ function TipPanel({
   const action = useFleetAction();
   const writes = useFleetWorkflows();
   const fleetApi = writes;
-  
+
   useEffect(() => {
     if (tip?.status === "pending" || tip?.status === "failed") {
       let alive = true;
@@ -79,14 +79,14 @@ function TipPanel({
           />
           <Typography variant="caption">
             {tip.paymentId}
-            {tip.paidAt ? ` · ${dateTime(tip.paidAt)} IST` : ""}
+            {tip.paidAt ? ` - ${dateTime(tip.paidAt)} IST` : ""}
           </Typography>
         </>
       ) : (
         <>
           {tip && (
             <Alert severity="info">
-              Previous tip: {money(tip.amount)} · {tip.status}. Retry the same
+              Previous tip: {money(tip.amount)} - {tip.status}. Retry the same
               amount or refresh payment status; do not pay twice.
             </Alert>
           )}

@@ -68,6 +68,14 @@ export default function DriverLocationControl() {
       );
   }, [overview.data?.driverLocation]);
   useEffect(() => {
+    const pause = () => {
+      resume.current = false;
+      setEnabled(false);
+    };
+    window.addEventListener("fleetflow:pause-gps", pause);
+    return () => window.removeEventListener("fleetflow:pause-gps", pause);
+  }, []);
+  useEffect(() => {
     if (!enabled) return;
     if (!navigator.geolocation) {
       setError("GPS is not supported.");
@@ -93,6 +101,7 @@ export default function DriverLocationControl() {
         resume.current = false;
         if (alive) {
           setLast(p);
+          if (p.trackingMode === "manual-trip") setEnabled(false);
           setError("");
         }
       } catch (e) {
@@ -228,7 +237,7 @@ export default function DriverLocationControl() {
         Share only while working. Keep this app open and allow GPS; background
         or closed-browser tracking is not guaranteed.{" "}
         {last?.at
-          ? `Last accepted: ${dateTime(last.at)} IST · ${last.source === "manual" ? "Self-reported location" : "GPS"}${last.label ? ` · ${last.label}` : ""}.`
+          ? `Last accepted: ${dateTime(last.at)} IST - ${last.source === "manual" ? "Self-reported location" : "GPS"}${last.label ? ` - ${last.label}` : ""}.`
           : ""}{" "}
         Saving a trip pin pauses GPS. Start live GPS or update location once to
         resume GPS tracking. Availability pins are for idle drivers; use the
@@ -245,7 +254,7 @@ export default function DriverLocationControl() {
             onSaved={(p) => {
               setLast(p);
               setManual(null);
-              window.dispatchEvent(new Event("fleetflow:orders-changed"));
+              window.dispatchEvent(new Event("fleetflow:tracking-changed"));
             }}
           />
         </Suspense>

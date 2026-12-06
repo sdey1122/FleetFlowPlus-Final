@@ -97,7 +97,7 @@ export default function DriverDashboard() {
                 <Box>
                   <Typography fontWeight={700}>{t.customerName}</Typography>
                   <Typography variant="caption">
-                    {t.orderNumber} · {dateTime(t.paidAt)} IST
+                    {t.orderNumber} - {dateTime(t.paidAt)} IST
                   </Typography>
                 </Box>
                 <Typography fontWeight={800}>{money(t.amount)}</Typography>
@@ -144,7 +144,7 @@ export default function DriverDashboard() {
                 <Typography>
                   {d.driverLocation?.at
                     ? dateTime(d.driverLocation.at) +
-                      " IST · " +
+                      " IST - " +
                       (d.driverLocation.source === "manual"
                         ? "Self-reported"
                         : "GPS")

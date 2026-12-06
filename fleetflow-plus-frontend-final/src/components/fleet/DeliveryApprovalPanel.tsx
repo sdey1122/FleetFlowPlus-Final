@@ -62,7 +62,7 @@ export default function DeliveryApprovalPanel({
           : "Customer confirmation not received (optional). You may still approve after verifying the driver report."}
       </Alert>
       <Typography variant="body2">
-        Final reported fuel: {op.finalFuel ?? "—"} L · Refuelling stops:{" "}
+        Final reported fuel: {op.finalFuel ?? "—"} L - Refuelling stops:{" "}
         {op.refuelCount ?? 0}. No additional customer charge.
       </Typography>
       {early ? (
@@ -113,8 +113,8 @@ export default function DeliveryApprovalPanel({
         }}
       >
         {early
-          ? "Complete delivery · ahead of schedule"
-          : "Complete delivery · final approval"}
+          ? "Complete delivery - ahead of schedule"
+          : "Complete delivery - final approval"}
       </Button>
       {action.error && (
         <FeedbackAlert severity="error">{action.error}</FeedbackAlert>

@@ -101,7 +101,7 @@ http.interceptors.response.use(
       cfg._fleetflowGeneration !== generation ||
       error.response?.status !== 401 ||
       !getToken() ||
-      !/^(?:\/?notifications(?:\/|$)|\/?shipments(?:\/|$)|\/?fleet(?:\/|$)|\/?auth\/(?:me$|profile(?:\/|$)))/.test(
+      !/^(?:\/?notifications(?:\/|$)|\/?shipments(?:\/|$)|\/?fleet(?:\/|$)|\/?admin-api(?:\/|$)|\/?auth\/(?:me$|profile(?:\/|$)))/.test(
         cfg.url || "",
       )
     )

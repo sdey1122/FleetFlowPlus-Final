@@ -18,10 +18,11 @@ import {
 } from "@mui/material";
 import {
   LayoutDashboard,
-  PackagePlus,
+  PackageSearch,
   History,
   Route,
   UserRound,
+  Settings,
   House,
   LogOut,
   Menu as MenuIcon,
@@ -36,6 +37,11 @@ import { apiError } from "../services/helper/errors";
 import { toast } from "sonner";
 const links = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/admin/accounts", label: "Account directory", icon: UserRound },
+  { to: "/admin/orders", label: "Shipment intelligence", icon: PackageSearch },
+  { to: "/admin/operations", label: "Dispatch supervision", icon: Route },
+  { to: "/admin/logs", label: "Activity & audit trail", icon: History },
+  { to: "/admin/profile", label: "My account", icon: Settings },
 ];
 export default function AdminLayout() {
   const authActions = useAuthWorkflows();
@@ -89,7 +95,6 @@ export default function AdminLayout() {
           key={x.to}
           component={NavLink}
           to={x.to}
-          end
           startIcon={<x.icon size={19} />}
           onClick={() => setMobile(false)}
           sx={{
@@ -176,14 +181,26 @@ export default function AdminLayout() {
               FleetFlow Plus / Admin
             </Typography>
             <Typography fontWeight={800} noWrap>
-              {links.find((x) => x.to === loc.pathname)?.label || "Workspace"}
+              {links.find(
+                (x) =>
+                  loc.pathname === x.to || loc.pathname.startsWith(x.to + "/"),
+              )?.label || "Workspace"}
             </Typography>
           </Box>
           {user && <NotificationBell key={user.id} />}
-          <Tooltip title={user?.name || "Account"}>
+          <Tooltip title="My account">
             <Avatar
+              component={Link}
+              to="/admin/profile"
+              aria-label="My account"
               src={user?.profileImage || undefined}
-              sx={{ bgcolor: c.sand, color: c.ink, width: 36, height: 36 }}
+              sx={{
+                bgcolor: c.sand,
+                color: c.ink,
+                width: 36,
+                height: 36,
+                textDecoration: "none",
+              }}
             >
               {user?.name[0]}
             </Avatar>

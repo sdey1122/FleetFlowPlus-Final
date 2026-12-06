@@ -1,3 +1,4 @@
+import { dispatchPath } from "../../services/helper/dispatchScope";
 import FeedbackAlert from "../../components/common/FeedbackAlert";
 import { fetchFleetOverview } from "../../redux/thunks/fleetThunks";
 import { Box, Typography } from "@mui/material";
@@ -23,7 +24,7 @@ export default function DispatchHistoryPage() {
       {q.data?.active
         .filter((o) => o.status === "delivery_review")
         .map((o) => (
-          <OrderCard key={o.id} o={o} to={`/dispatcher/orders/${o.id}`} />
+          <OrderCard key={o.id} o={o} to={dispatchPath(`orders/${o.id}`)} />
         ))}
       {!q.loading &&
         !q.data?.active.some((o) => o.status === "delivery_review") && (
@@ -37,13 +38,13 @@ export default function DispatchHistoryPage() {
       {q.data?.active
         .filter((o) => o.status !== "delivery_review")
         .map((o) => (
-          <OrderCard key={o.id} o={o} to={`/dispatcher/orders/${o.id}`} />
+          <OrderCard key={o.id} o={o} to={dispatchPath(`orders/${o.id}`)} />
         ))}
       <Typography variant="h6" fontWeight={850}>
         Completed / failed shipments
       </Typography>
       {q.data?.history.map((o) => (
-        <OrderCard key={o.id} o={o} to={`/dispatcher/orders/${o.id}`} />
+        <OrderCard key={o.id} o={o} to={dispatchPath(`orders/${o.id}`)} />
       ))}
       {!q.loading && !q.data?.history.length && (
         <Typography>No completed shipments yet.</Typography>

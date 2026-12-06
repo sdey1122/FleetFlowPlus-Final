@@ -26,7 +26,7 @@ export const useSocket = () => {
     const refresh = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        window.dispatchEvent(new Event("fleetflow:orders-changed"));
+        operations();
         if (store.getState().auth.user?.id === userId)
           void dispatch(fetchNotifications(userId));
       }, 250);
@@ -38,6 +38,14 @@ export const useSocket = () => {
         operationsTimer = undefined;
         window.dispatchEvent(new Event("fleetflow:orders-changed"));
       }, 250);
+    };
+    let trackingTimer: ReturnType<typeof setTimeout> | undefined;
+    const tracking = () => {
+      if (trackingTimer) return;
+      trackingTimer = setTimeout(() => {
+        trackingTimer = undefined;
+        window.dispatchEvent(new Event("fleetflow:tracking-changed"));
+      }, 500);
     };
     let recovering = false;
     const recover = () => {
@@ -61,12 +69,15 @@ export const useSocket = () => {
     socket.on("connect_error", onConnectError);
     socket.on("disconnect", onDisconnect);
     socket.on("operations:changed", operations);
+    socket.on("tracking:changed", tracking);
     socket.on("connect", refresh);
     socket.on("notifications:changed", refresh);
     return () => {
       if (timer) clearTimeout(timer);
       if (operationsTimer) clearTimeout(operationsTimer);
+      if (trackingTimer) clearTimeout(trackingTimer);
       socket.off("operations:changed", operations);
+      socket.off("tracking:changed", tracking);
       socket.off("connect", refresh);
       socket.off("notifications:changed", refresh);
       socket.off("connect_error", onConnectError);

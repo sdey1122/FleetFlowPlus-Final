@@ -3,7 +3,6 @@ const User = require("../model/auth.model");
 const { notify } = require("../config/socket");
 const { randomUUID } = require("node:crypto");
 
-// The compound unique index makes event creation idempotent per recipient.
 const create = async (recipient, eventKey, title, message, kind) => {
   await Notification.init();
   try {
@@ -49,7 +48,9 @@ const welcome = (user) =>
     user.id,
     `welcome:${user.id}`,
     "Welcome to FleetFlow Plus!",
-    "Your account has been successfully verified. Your journey starts here.",
+    require("./account-status").allowed(user)
+      ? "Your account has been successfully verified. Your journey starts here."
+      : "Email verified. Staff account pending physical identity verification.",
     "welcome",
   );
 const adminWelcome = (user) =>

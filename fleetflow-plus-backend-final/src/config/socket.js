@@ -27,6 +27,9 @@ const initSocket = (server) => {
   io.use(socketAuth);
   io.on("connection", (socket) => {
     socket.join(room(socket.data.claims.sub));
+    if (socket.data.claims.role === "admin") socket.join("role:admin");
+    if (socket.data.claims.role === "dispatcher")
+      socket.join("role:dispatcher");
     let checking = false;
     const timer = setInterval(async () => {
       if (checking) return;
@@ -46,5 +49,22 @@ const initSocket = (server) => {
 // Send only an invalidation signal; the REST endpoint enforces recipient access.
 const notify = (id) => io?.to(room(id)).emit("notifications:changed");
 const operationsChanged = (id) =>
-  io?.to(room(String(id))).emit("operations:changed");
-module.exports = { initSocket, notify, operationsChanged };
+  io
+    ?.to(room(String(id)))
+    .to("role:admin")
+    .emit("operations:changed");
+const disconnectUser = (id) => io?.in(room(String(id))).disconnectSockets(true);
+const trackingChanged = (ids, availability = false) => {
+  if (!io) return;
+  const rooms = [...new Set(ids.filter(Boolean).map((id) => room(String(id))))];
+  rooms.push("role:admin");
+  if (availability) rooms.push("role:dispatcher");
+  io.to(rooms).emit("tracking:changed");
+};
+module.exports = {
+  initSocket,
+  notify,
+  operationsChanged,
+  trackingChanged,
+  disconnectUser,
+};

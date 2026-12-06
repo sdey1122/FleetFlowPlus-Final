@@ -5,7 +5,7 @@ const User = require("../model/auth.model");
 const Tip = require("../model/tip.model");
 const { apiError } = require("../utils/apiResponse");
 const n = require("./notification.service");
-const { operationsChanged } = require("../config/socket");
+const { operationsChanged, trackingChanged } = require("../config/socket");
 const routing = require("./routing.service");
 const rules = require("./fleet-rules.service");
 const load = require("./fleet-load.service");
@@ -133,7 +133,20 @@ async function createVehicle(user, b) {
   await Vehicle.init();
   const branch = await routing.reverse(b.branch);
   rules.validateFuel(b.fuelLitres, b.tankLitres);
-  for (let slot = 1; slot <= 5; slot++) {
+  // A unique owner/slot index arbitrates concurrent registrations.
+  // Only the authenticated administrator's own workspace gets unlimited slots.
+  const unlimited = user.unlimitedFleet === true;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const slot = require("./fleet-slots").nextSlot(
+      await Vehicle.find({ owner: user.id }).select("slot").lean(),
+      unlimited,
+    );
+    if (slot === null)
+      err(
+        409,
+        "VEHICLE_LIMIT",
+        "Each dispatcher can register a maximum of five vehicles.",
+      );
     try {
       return view(
         await Vehicle.create({
@@ -154,11 +167,7 @@ async function createVehicle(user, b) {
         err(409, "DUPLICATE_VEHICLE", "Vehicle registration already exists.");
     }
   }
-  err(
-    409,
-    "VEHICLE_LIMIT",
-    "Each dispatcher can register a maximum of five vehicles.",
-  );
+  err(409, "FLEET_CHANGED", "Fleet changed concurrently. Refresh and retry.");
 }
 async function updateFuel(user, vehicleId, b) {
   return tx(async (s) => {
@@ -245,6 +254,7 @@ async function dashboard(user, filters = {}) {
   const today = new Date(
     Math.floor((Date.now() + 19800000) / 86400000) * 86400000 - 19800000,
   );
+  const staffId = new mongoose.Types.ObjectId(user.id);
   const [
     active,
     history,
@@ -255,16 +265,17 @@ async function dashboard(user, filters = {}) {
     tips,
     queueCount,
     recentTips,
+    driverTips,
   ] = await Promise.all([
     Order.find({ ...own, activeAssignment: true })
       .select(
-        "-operations.inspection.imageData -operations.plannedRoute.coordinates -operations.deadheadRoute.coordinates",
+        "-operations.inspection.imageData -operations.plannedRoute.coordinates -operations.deadheadRoute.coordinates -route.coordinates -attempts",
       )
       .sort({ createdAt: -1 })
       .lean(),
     Order.find({ ...own, status: { $in: ["delivered", "delivery_failed"] } })
       .select(
-        "-operations.inspection.imageData -operations.plannedRoute.coordinates -operations.deadheadRoute.coordinates",
+        "-operations.inspection.imageData -operations.plannedRoute.coordinates -operations.deadheadRoute.coordinates -route.coordinates -attempts",
       )
       .sort({ updatedAt: -1 })
       .limit(100)
@@ -285,6 +296,10 @@ async function dashboard(user, filters = {}) {
           completed: { $sum: 1 },
           revenue: { $sum: "$price.delivery" },
           earnings: { $sum: "$operations.driverEarning" },
+          fuel: { $sum: "$price.fuelCharge" },
+          platform: { $sum: "$price.platformFee" },
+          tax: { $sum: "$price.tax" },
+          gross: { $sum: "$price.total" },
           today: {
             $sum: {
               $cond: [{ $gte: ["$operations.deliveredAt", today] }, 1, 0],
@@ -311,7 +326,13 @@ async function dashboard(user, filters = {}) {
         },
       },
     ]),
-    dispatcher ? Vehicle.find({ owner: user.id }).sort({ slot: 1 }).lean() : [],
+    dispatcher
+      ? Vehicle.find({ owner: user.id })
+          .select("-__v")
+          .slice("fuelHistory", -3)
+          .sort({ slot: 1 })
+          .lean()
+      : [],
     dispatcher ? null : User.findById(user.id).select("driverLocation").lean(),
     dispatcher
       ? Order.find({
@@ -319,7 +340,9 @@ async function dashboard(user, filters = {}) {
           status: "awaiting_dispatch",
           $or: [{ dispatcher: null }, { dispatcher: user.id }],
         })
-          .select("-operations.inspection.imageData")
+          .select(
+            "number status createdAt route.distance route.duration price shipment operations.inspection.description operations.inspection.condition operations.inspection.weight operations.inspection.length operations.inspection.width operations.inspection.height operations.inspection.notes operations.inspection.hasImage operations.inspection.at",
+          )
           .sort({ createdAt: 1 })
           .limit(100)
           .lean()
@@ -348,63 +371,30 @@ async function dashboard(user, filters = {}) {
           $or: [{ dispatcher: null }, { dispatcher: user.id }],
         })
       : 0,
-    dispatcher ? [] : driverTipRows(user.id, 0, 100),
-  ]);
-  const staffId = new mongoose.Types.ObjectId(user.id);
-  const staffMatch = { [dispatcher ? "dispatcher" : "driver"]: staffId };
-  const [finance, staffTips, driverTips] = await Promise.all([
-    Order.aggregate([
-      { $match: { ...staffMatch, status: "delivered" } },
-      {
-        $group: {
-          _id: null,
-          fuel: { $sum: "$price.fuelCharge" },
-          platform: { $sum: "$price.platformFee" },
-          tax: { $sum: "$price.tax" },
-          gross: { $sum: "$price.total" },
-        },
-      },
-    ]),
+    dispatcher ? [] : driverTipRows(user.id, 0, 5),
     dispatcher
-      ? Tip.aggregate([
-          { $match: { status: "paid" } },
+      ? Order.aggregate([
+          // Start at the indexed dispatcher orders, not every paid tip in the database.
+          { $match: { dispatcher: staffId } },
           {
             $lookup: {
-              from: Order.collection.name,
-              localField: "shipment",
-              foreignField: "_id",
-              as: "shipmentOrder",
+              from: Tip.collection.name,
+              localField: "_id",
+              foreignField: "shipment",
+              as: "tip",
+              pipeline: [
+                { $match: { status: "paid" } },
+                { $project: { driver: 1, amount: 1 } },
+              ],
             },
           },
-          { $match: { "shipmentOrder.dispatcher": staffId } },
+          { $unwind: "$tip" },
           {
             $group: {
-              _id: null,
-              total: { $sum: "$amount" },
+              _id: "$tip.driver",
+              name: { $first: "$operations.driverName" },
               count: { $sum: 1 },
-            },
-          },
-        ])
-      : Promise.resolve(tips),
-    dispatcher
-      ? Tip.aggregate([
-          { $match: { status: "paid" } },
-          {
-            $lookup: {
-              from: Order.collection.name,
-              localField: "shipment",
-              foreignField: "_id",
-              as: "order",
-            },
-          },
-          { $unwind: "$order" },
-          { $match: { "order.dispatcher": staffId } },
-          {
-            $group: {
-              _id: "$driver",
-              name: { $first: "$order.operations.driverName" },
-              count: { $sum: 1 },
-              total: { $sum: "$amount" },
+              total: { $sum: "$tip.amount" },
             },
           },
           {
@@ -433,10 +423,27 @@ async function dashboard(user, filters = {}) {
         ])
       : Promise.resolve([]),
   ]);
+  const staffTips = dispatcher
+    ? [
+        driverTips.reduce(
+          (acc, t) => ({
+            count: acc.count + t.count,
+            total: acc.total + t.total,
+          }),
+          { count: 0, total: 0 },
+        ),
+      ]
+    : tips;
+  const finance = summary[0];
   return {
     tipCount: staffTips[0]?.count || 0,
     driverTips,
-    finance: finance[0] || { fuel: 0, platform: 0, tax: 0, gross: 0 },
+    finance: {
+      fuel: finance?.fuel || 0,
+      platform: finance?.platform || 0,
+      tax: finance?.tax || 0,
+      gross: finance?.gross || 0,
+    },
     queueCount,
     recentTips: recentTips.map(publicTipRow),
     active: active.map(dispatcher ? safeOrder : driverView),
@@ -585,21 +592,42 @@ async function candidates(user, orderId) {
   }).lean();
   if (!o) err(404, "ORDER_NOT_FOUND", "Shipment is unavailable.");
   const [vs, ds, busy] = await Promise.all([
-    Vehicle.find({ owner: user.id }).lean(),
-    User.find({ role: "driver", isEmailVerified: true })
+    Vehicle.find({ owner: user.id }).slice("fuelHistory", -3).lean(),
+    User.find({
+      role: "driver",
+      isEmailVerified: true,
+      ...require("./account-status").activeFilter,
+    })
       .select("name driverLocation")
       .lean(),
     Order.find({ activeAssignment: true })
       .select(
-        "driver vehicle dispatcher status shipment operations.inspection route",
+        "driver vehicle dispatcher status shipment.weight shipment.pickup operations.inspection.weight route.distance",
       )
       .lean(),
   ]);
   const a = o.shipment.pickup;
+  const byVehicle = new Map(),
+    byDriver = new Map();
+  for (const row of busy) {
+    for (const [map, key] of [
+      [byVehicle, String(row.vehicle)],
+      [byDriver, String(row.driver)],
+    ]) {
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(row);
+    }
+  }
+  const compatible = new Set();
+  for (const v of vs) {
+    const group = byVehicle.get(String(v._id)) || [];
+    if (group.length && load.canLoad(v, group, o))
+      compatible.add(String(group[0].driver));
+  }
   return {
     vehicles: vs
       .flatMap((v) => {
-        const group = busy.filter((x) => eq(x.vehicle, v._id));
+        const group = byVehicle.get(String(v._id)) || [];
         if (!load.canLoad(v, group, o)) return [];
         const distance = rules.distanceKm(v.location, a);
         const payloadKg = load.payload(group, o);
@@ -619,35 +647,27 @@ async function candidates(user, orderId) {
       })
       .sort((a, b) => a.distanceToPickup - b.distanceToPickup),
     drivers: ds
+      // Available drivers and this dispatcher's assigned drivers only.
+      // Do not expose another dispatcher's ongoing trip locations.
       .filter(
         (d) =>
-          !busy.some((x) => eq(x.driver, d._id)) ||
-          vs.some((v) => {
-            const group = busy.filter((x) => eq(x.vehicle, v._id));
-            return (
-              group.length &&
-              eq(group[0].driver, d._id) &&
-              load.canLoad(v, group, o)
-            );
-          }),
+          !byDriver.has(String(d._id)) ||
+          byDriver.get(String(d._id)).every((o) => eq(o.dispatcher, user.id)),
       )
       .map((d) => {
-        const assignments = busy.filter((x) => eq(x.driver, d._id));
+        const assignments = byDriver.get(String(d._id)) || [];
         const fresh = rules.fresh(d.driverLocation);
         return {
           id: String(d._id),
           name: d.name,
+          loadCompatible: compatible.has(String(d._id)),
           location: d.driverLocation
             ? {
                 at: d.driverLocation.at,
                 source: d.driverLocation.source || "gps",
-                ...(fresh
-                  ? {
-                      lat: d.driverLocation.lat,
-                      lon: d.driverLocation.lon,
-                      label: d.driverLocation.label,
-                    }
-                  : {}),
+                lat: d.driverLocation.lat,
+                lon: d.driverLocation.lon,
+                label: d.driverLocation.label,
               }
             : undefined,
           fresh: !!fresh,
@@ -814,12 +834,25 @@ async function assign(user, orderId, b) {
         _id: id(b.driverId),
         role: "driver",
         isEmailVerified: true,
+        ...require("./account-status").activeFilter,
       }).session(s);
       if (!order || !v || !driver)
         err(
           409,
           "ASSIGNMENT_CHANGED",
           "Shipment, vehicle or driver changed. Refresh and try again.",
+        );
+      // Serialize staff status changes with assignments. The scoped admin workspace can finish existing work but cannot assign for held staff.
+      const ownerLock = await User.updateOne(
+        { _id: user.id, ...require("./account-status").activeFilter },
+        { $inc: { __v: 1 } },
+        { session: s },
+      );
+      if (!ownerLock.matchedCount)
+        err(
+          409,
+          "ACCOUNT_ON_HOLD",
+          "Activate this dispatcher before assigning new shipments.",
         );
       // Write locks on BOTH resources serialize concurrent assignments, departure, GPS and releases.
       await User.updateOne(
@@ -902,6 +935,12 @@ async function assign(user, orderId, b) {
           kmPerLitre: v.kmPerLitre,
         },
         driverName: driver.name,
+        ...(group[0]?.operations?.liveLocation
+          ? { liveLocation: group[0].operations.liveLocation }
+          : {}),
+        ...(group[0]?.operations?.lastGpsLocation
+          ? { lastGpsLocation: group[0].operations.lastGpsLocation }
+          : {}),
         plan: commonPlan,
         plannedRoute: route,
         deadheadRoute: deadhead,
@@ -1012,13 +1051,15 @@ async function publishLocation(user, b, manual = false) {
     return { group, loc };
   });
   if (!result.ignored) {
-    invalidate([
+    const recipients = [
       user.id,
       ...result.group
         .filter((o) => o.status !== "delivery_review")
         .flatMap((o) => [o.customer, o.dispatcher, o.driver]),
-    ]);
-    if (!result.group.length) await refreshDispatchers();
+    ];
+    if (trackingChanged) trackingChanged(recipients, !result.group.length);
+    else invalidate(recipients); // compatibility for test doubles
+    if (!trackingChanged && !result.group.length) await refreshDispatchers();
   }
   return result.loc;
 }
@@ -1122,10 +1163,21 @@ async function advance(user, orderId, b) {
     const op = o.operations;
     const next = rules.nextStatus(o.status, b.event, op.stops.length);
     const at = new Date();
-    const loc =
-      b.location && op.liveLocation?.source !== "manual"
-        ? { ...b.location, source: "gps", at }
-        : undefined;
+    // A stop/handover can carry an explicit manual map pin. Never replace an
+    // active manual pin with an incidental GPS reading from a progress form.
+    const newManual = b.manualReport === true && b.manualLocation;
+    const priorManual =
+      op.liveLocation?.source === "manual" ? op.liveLocation : undefined;
+    const loc = newManual
+      ? {
+          ...b.manualLocation,
+          source: "manual",
+          trackingMode: "manual-trip",
+          at,
+        }
+      : priorManual ||
+        (b.location ? { ...b.location, source: "gps", at } : undefined);
+    const updatedLocation = !!newManual || (!!loc && loc.source === "gps");
     const fuel = rules.validateFuel(b.fuelLitres, v.tankLitres);
     const refuelCount = b.refuelCount ?? op.refuelCount ?? 0;
     if (
@@ -1152,8 +1204,14 @@ async function advance(user, orderId, b) {
     op.events.push(event);
     if (b.event === "stop") op.stops.push(event);
     if (loc) {
+      if (
+        loc.source === "manual" &&
+        op.liveLocation?.source === "gps" &&
+        !op.lastGpsLocation
+      )
+        op.lastGpsLocation = op.liveLocation;
       op.liveLocation = loc;
-      op.lastGpsLocation = loc;
+      if (loc.source === "gps") op.lastGpsLocation = loc;
       v.location = loc;
     }
     v.fuelLitres = fuel;
@@ -1188,8 +1246,14 @@ async function advance(user, orderId, b) {
       const m = member.operations;
       m.refuelCount = refuelCount;
       if (loc) {
+        if (
+          loc.source === "manual" &&
+          m.liveLocation?.source === "gps" &&
+          !m.lastGpsLocation
+        )
+          m.lastGpsLocation = m.liveLocation;
         m.liveLocation = loc;
-        m.lastGpsLocation = loc;
+        if (loc.source === "gps") m.lastGpsLocation = loc;
       }
       if (b.event === "depart") {
         member.status = "in_transit";
@@ -1206,7 +1270,7 @@ async function advance(user, orderId, b) {
     o.markModified("operations");
     await v.save({ session: s });
     await o.save({ session: s });
-    if (loc)
+    if (updatedLocation)
       await User.updateOne(
         { _id: user.id },
         { $set: { driverLocation: loc } },

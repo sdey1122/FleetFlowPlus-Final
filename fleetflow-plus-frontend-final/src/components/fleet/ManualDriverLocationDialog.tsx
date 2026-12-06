@@ -21,9 +21,11 @@ export default function ManualDriverLocationDialog({
   onClose,
   onSaved,
   trip = false,
+  selectOnly = false,
 }: {
   previous?: IDriverLocation;
   trip?: boolean;
+  selectOnly?: boolean;
   onClose: () => void;
   onSaved: (p: IDriverLocation) => void;
 }) {
@@ -62,9 +64,11 @@ export default function ManualDriverLocationDialog({
       <DialogContent>
         <Box sx={{ display: "grid", gap: 2, pt: 1 }}>
           <Alert severity="info">
-            {trip
-              ? "Choose your actual current position while safely stopped. This self-reported pin updates active parcels and is clearly labelled as manual, not GPS."
-              : "Choose where you are currently available to meet a vehicle. This is a self-reported location, not live GPS. Verified dispatchers can use it for assignment for up to 12 hours."}
+            {selectOnly
+              ? "Choose your actual current position while safely stopped. This pin will be saved when you submit the progress or delivery report."
+              : trip
+                ? "Choose your actual current position while safely stopped. This self-reported pin updates active parcels and is clearly labelled as manual, not GPS."
+                : "Choose where you are currently available to meet a vehicle. This is a self-reported location, not live GPS. Verified dispatchers can use it for assignment for up to 12 hours."}
           </Alert>
           <PlaceField
             label="Search city, branch or locality"
@@ -91,7 +95,7 @@ export default function ManualDriverLocationDialog({
           </Suspense>
           {place && (
             <Typography variant="body2">
-              Selected: {place.label} · {place.lat.toFixed(5)},{" "}
+              Selected: {place.label} - {place.lat.toFixed(5)},{" "}
               {place.lon.toFixed(5)}
             </Typography>
           )}
@@ -112,6 +116,10 @@ export default function ManualDriverLocationDialog({
           disabled={!valid || busy}
           onClick={async () => {
             if (!place || !valid || busy) return;
+            if (selectOnly) {
+              onSaved({ ...place, source: "manual" });
+              return;
+            }
             setBusy(true);
             setError("");
             try {
@@ -129,9 +137,11 @@ export default function ManualDriverLocationDialog({
         >
           {busy
             ? "Saving…"
-            : trip
-              ? "Save trip location"
-              : "Save available location"}
+            : selectOnly
+              ? "Use this location"
+              : trip
+                ? "Save trip location"
+                : "Save available location"}
         </Button>
       </DialogActions>
     </Dialog>

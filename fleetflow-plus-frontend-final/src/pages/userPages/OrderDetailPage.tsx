@@ -156,7 +156,7 @@ export default function OrderDetailPage() {
           />
         </Stack>
         <Typography variant="caption">
-          Placed {dateTime(o.createdAt)} IST · Tracking {o.trackingId}
+          Placed {dateTime(o.createdAt)} IST - Tracking {o.trackingId}
         </Typography>
       </Box>
       {(error || q.error) && (
@@ -179,7 +179,7 @@ export default function OrderDetailPage() {
           </Typography>
           <Typography fontWeight={800}>Pickup</Typography>
           <Typography>
-            {o.shipment.senderName} · {o.shipment.senderPhone}
+            {o.shipment.senderName} - {o.shipment.senderPhone}
           </Typography>
           <Typography color="text.secondary">
             {o.shipment.pickupAddress} — {o.shipment.pickup.label}
@@ -187,17 +187,17 @@ export default function OrderDetailPage() {
           <Divider />
           <Typography fontWeight={800}>Delivery</Typography>
           <Typography>
-            {o.shipment.recipientName} · {o.shipment.recipientPhone}
+            {o.shipment.recipientName} - {o.shipment.recipientPhone}
           </Typography>
           <Typography color="text.secondary">
             {o.shipment.deliveryAddress} — {o.shipment.destination.label}
           </Typography>
           <Divider />
           <Typography fontWeight={800}>
-            {o.price.label} · {(o.route.distance / 1000).toFixed(1)} km
+            {o.price.label} - {(o.route.distance / 1000).toFixed(1)} km
           </Typography>
           <Typography>
-            {o.shipment.description} · {o.shipment.weight} kg ·{" "}
+            {o.shipment.description} - {o.shipment.weight} kg -{" "}
             {o.shipment.length} × {o.shipment.width} × {o.shipment.height} cm
           </Typography>
           {o.shipment.instructions && (
@@ -240,7 +240,7 @@ export default function OrderDetailPage() {
           <PriceBreakdown price={o.price} />
           {!!o.walletUsed && (
             <Typography variant="body2">
-              Refund credit applied: {money(o.walletUsed)} · Razorpay balance:{" "}
+              Refund credit applied: {money(o.walletUsed)} - Razorpay balance:{" "}
               {money(o.gatewayDue ?? o.price.total)}
             </Typography>
           )}
@@ -296,12 +296,12 @@ export default function OrderDetailPage() {
           >
             <Box sx={{ flex: 1, minWidth: 160 }}>
               <Typography fontWeight={800}>
-                {statusLabel(a.status)} ·{" "}
+                {statusLabel(a.status)} -{" "}
                 {a.status === "captured" ? "Paid " : "Attempted "}
                 {money(a.amount)}
               </Typography>
               <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>
-                {a.paymentId} · {dateTime(a.at)} IST · {a.method}
+                {a.paymentId} - {dateTime(a.at)} IST - {a.method}
               </Typography>
               {a.errorCode && (
                 <Typography variant="body2" color="error.main">

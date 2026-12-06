@@ -90,6 +90,7 @@ const profileRoles = require("../middleware/role.middleware")(
   "customer",
   "dispatcher",
   "driver",
+  "admin",
 );
 const profileEmail = require("../validation/profile-email.validation");
 const profileRate = (name, limit) =>

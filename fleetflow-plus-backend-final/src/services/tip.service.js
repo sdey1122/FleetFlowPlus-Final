@@ -1,3 +1,5 @@
+const mongoose = require("mongoose");
+const User = require("../model/auth.model");
 const Tip = require("../model/tip.model");
 const Order = require("../model/order.model");
 const { gateway, credentials } = require("../config/razorpay");
@@ -139,25 +141,49 @@ async function checkout(user, id, amount) {
     fail(503, "PAYMENT_NOT_CONFIGURED", "Configure webhook secret.");
   await Tip.init();
   let t;
+  const session = await mongoose.startSession();
   try {
-    t = await Tip.findOneAndUpdate(
-      { shipment: o._id },
-      {
-        $setOnInsert: {
-          shipment: o._id,
-          customer: o.customer,
-          driver: o.driver,
-          amount,
-          receipt: `TIP-${o.id}`,
-          state: "new",
-          status: "pending",
+    t = await session.withTransaction(async () => {
+      // Lock both account documents before creating/retrying an external payment.
+      // Admin deletion and tip initiation cannot commit against the same account concurrently.
+      for (const id of [o.customer, o.driver].map(String).sort()) {
+        const lock = await User.updateOne(
+          { _id: id, deletedAt: null },
+          { $inc: { __v: 1 } },
+          { session },
+        );
+        if (!lock.matchedCount)
+          fail(
+            409,
+            "TIP_ACCOUNT_REMOVED",
+            "This account is no longer available for new tips.",
+          );
+      }
+      return Tip.findOneAndUpdate(
+        { shipment: o._id },
+        {
+          $setOnInsert: {
+            shipment: o._id,
+            customer: o.customer,
+            driver: o.driver,
+            amount,
+            receipt: `TIP-${o.id}`,
+            state: "new",
+            status: "pending",
+          },
         },
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
+        { upsert: true, new: true, setDefaultsOnInsert: true, session },
+      );
+    });
   } catch (e) {
     if (e.code !== 11000) throw e;
-    t = await Tip.findOne({ shipment: o._id });
+    fail(
+      409,
+      "TIP_CHECKOUT_CONFLICT",
+      "Tip checkout changed concurrently. Refresh and retry.",
+    );
+  } finally {
+    await session.endSession();
   }
   if (t.amount !== amount)
     fail(

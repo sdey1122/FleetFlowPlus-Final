@@ -8,6 +8,26 @@ import DispatcherWrapper from "../wrappers/DispatcherWrapper";
 import DriverWrapper from "../wrappers/DriverWrapper";
 const Home = lazy(() => import("../pages/HomePage"));
 const NotFound = lazy(() => import("../pages/NotFoundPage"));
+const AdminProfile = lazy(() => import("../pages/AdminPages/AdminProfilePage"));
+const AdminAccounts = lazy(
+  () => import("../pages/AdminPages/AdminAccountsPage"),
+);
+const AdminAccountDetail = lazy(
+  () => import("../pages/AdminPages/AdminAccountDetailPage"),
+);
+const AdminOrders = lazy(() => import("../pages/AdminPages/AdminOrdersPage"));
+const AdminOrderDetail = lazy(
+  () => import("../pages/AdminPages/AdminOrderDetailPage"),
+);
+const AdminLogs = lazy(() => import("../pages/AdminPages/AdminLogsPage"));
+const AdminOperations = lazy(
+  () => import("../pages/AdminPages/AdminOperationsPage"),
+);
+const AdminScoped = lazy(() =>
+  import("../pages/AdminPages/AdminOperationsPage").then((m) => ({
+    default: m.AdminScopedWorkspace,
+  })),
+);
 const Admin = lazy(() => import("../pages/AdminPages/AdminDashboard"));
 const Customer = lazy(() => import("../pages/userPages/CustomerDashboard"));
 const Dispatcher = lazy(
@@ -58,7 +78,27 @@ export const router = createBrowserRouter([
         children: [
           {
             element: <AdminLayout />,
-            children: [{ path: "admin/dashboard", element: <Admin /> }],
+            children: [
+              { path: "admin/dashboard", element: <Admin /> },
+              { path: "admin/accounts", element: <AdminAccounts /> },
+              { path: "admin/profile", element: <AdminProfile /> },
+              { path: "admin/accounts/:id", element: <AdminAccountDetail /> },
+              { path: "admin/logs", element: <AdminLogs /> },
+              { path: "admin/orders", element: <AdminOrders /> },
+              { path: "admin/orders/:id", element: <AdminOrderDetail /> },
+              { path: "admin/operations", element: <AdminOperations /> },
+              {
+                path: "admin/operations/:dispatcherId",
+                element: <AdminScoped />,
+                children: [
+                  { path: "dashboard", element: <Dispatcher /> },
+                  { path: "vehicles", element: <Vehicles /> },
+                  { path: "queue", element: <Queue /> },
+                  { path: "history", element: <DispatchHistory /> },
+                  { path: "orders/:id", element: <DispatchDetail /> },
+                ],
+              },
+            ],
           },
         ],
       },

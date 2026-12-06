@@ -1,3 +1,4 @@
+import { fleetPath } from "../helper/dispatchScope";
 import { http } from "./axiosInstance";
 import type { IDriverTipPage } from "../../types/interface/IDriverTipPage";
 import type { IApiResponse } from "../../types/interface/IApiResponse";
@@ -19,9 +20,9 @@ import type { IDriverLocation } from "../../types/interface/IDriverLocation";
 import type { IPlace } from "../../types/interface/IPlace";
 import type { IRazorpayResult } from "../../types/interface/IRazorpayResult";
 const get = async <T>(url: string, signal?: AbortSignal) =>
-  (await http.get<IApiResponse<T>>(url, { signal })).data.data;
+  (await http.get<IApiResponse<T>>(fleetPath(url), { signal })).data.data;
 const post = async <T>(url: string, body: object) =>
-  (await http.post<IApiResponse<T>>(url, body)).data.data;
+  (await http.post<IApiResponse<T>>(fleetPath(url), body)).data.data;
 export const fleetApi = {
   tipHistory: (page: number, limit: number, signal?: AbortSignal) =>
     get<IDriverTipPage>(`fleet/tips?page=${page}&limit=${limit}`, signal),
@@ -46,7 +47,7 @@ export const fleetApi = {
   fuel: async (id: string, body: IFuelInput) =>
     (
       await http.patch<IApiResponse<IVehicle>>(
-        `fleet/vehicles/${id}/fuel`,
+        fleetPath(`fleet/vehicles/${id}/fuel`),
         body,
       )
     ).data.data,
@@ -63,7 +64,7 @@ export const fleetApi = {
   reposition: async (id: string, location: IPlace, note: string) =>
     (
       await http.patch<IApiResponse<IVehicle>>(
-        `fleet/vehicles/${id}/location`,
+        fleetPath(`fleet/vehicles/${id}/location`),
         { location, note },
       )
     ).data.data,

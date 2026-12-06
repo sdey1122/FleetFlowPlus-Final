@@ -4,7 +4,11 @@ const { success } = require("../utils/apiResponse");
 const handler = (fn) => async (req, res) =>
   success(res, 200, "Request completed", await fn(req));
 exports.dashboard = handler((r) => service.dashboard(r.user, r.query));
-exports.createVehicle = handler((r) => service.createVehicle(r.user, r.body));
+exports.createVehicle = handler(async (r) => {
+  const vehicle = await service.createVehicle(r.user, r.body);
+  require("../config/socket").operationsChanged(r.user.id);
+  return vehicle;
+});
 exports.updateFuel = handler((r) =>
   service.updateFuel(r.user, r.params.id, r.body),
 );

@@ -5,6 +5,7 @@ export interface IUser {
   email: string;
   phone: string | null;
   role: Role;
+  staffStatus?: "active" | "pending" | "inactive" | "deleted";
   isEmailVerified: boolean;
   profileImage: string;
   imageCleanupPending?: boolean;

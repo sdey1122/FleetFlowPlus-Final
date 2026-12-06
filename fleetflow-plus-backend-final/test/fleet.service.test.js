@@ -21,7 +21,8 @@ let order,
   walletCredit = 0,
   walletCredits = [],
   reserveDuringReverse = false,
-  reverseCalls = 0;
+  reverseCalls = 0,
+  candidateUsers = [];
 const p = { lat: 22.5, lon: 88.3, label: "Kolkata" },
   dest = { lat: 23.5, lon: 88.3, label: "Destination" };
 const mkDoc = (x) =>
@@ -39,6 +40,7 @@ const mkDoc = (x) =>
 function reset() {
   reserveDuringReverse = false;
   reverseCalls = 0;
+  candidateUsers = [];
   providerDown = false;
   walletCredit = 0;
   walletCredits = [];
@@ -112,6 +114,9 @@ const query = (o) => ({
         ? o.toObject()
         : o,
   session: async () => o,
+  slice() {
+    return this;
+  },
   select() {
     return this;
   },
@@ -124,6 +129,7 @@ const fakeOrder = {
     query(busy || orders.some((o) => match(o, q)) ? { _id: "busy" } : null),
 };
 const fakeVehicle = {
+  find: (q) => query(match(vehicle, q) ? [vehicle] : []),
   init: async () => {},
   findOne: (q) => query(match(vehicle, q) ? vehicle : null),
   findOneAndUpdate: async (q, b) => {
@@ -156,9 +162,8 @@ const fakeUser = {
     }
     return { matchedCount: 1 };
   },
-  find: () => ({
-    select: () => ({ lean: async () => [{ _id: ids.dispatcher }] }),
-  }),
+  find: (q) =>
+    query(q?.role === "driver" ? candidateUsers : [{ _id: ids.dispatcher }]),
 };
 let tipPipeline, tipFilter;
 const fakeTip = {
@@ -787,4 +792,104 @@ test("idle tank and mileage edits work, while reserved vehicles accept fuel read
       }),
     { code: "VEHICLE_NOT_FOUND" },
   );
+});
+
+test("manual stop and handover pins update map, event history and shared vehicle without replacing GPS history", async () => {
+  reset();
+  await assign();
+  await fleet.advance(driver, order.id, event("pickup", 28));
+  await fleet.advance(driver, order.id, event("depart", 27));
+  const gps = structuredClone(order.operations.lastGpsLocation);
+  const pin = { lat: 24, lon: 89, label: "Selected manual stop" };
+  const stop = event("stop", 26);
+  delete stop.location;
+  await fleet.advance(driver, order.id, {
+    ...stop,
+    manualReport: true,
+    manualLocation: pin,
+  });
+  assert.equal(order.operations.stops.at(-1).location.label, pin.label);
+  assert.equal(order.operations.liveLocation.lat, pin.lat);
+  assert.deepEqual(order.operations.lastGpsLocation, gps);
+  assert.equal(vehicle.location.source, "manual");
+  assert.equal(storedDriverLocation.trackingMode, "manual-trip");
+  await fleet.location(driver, { lat: 21, lon: 82, accuracy: 20 });
+  assert.equal(order.operations.liveLocation.lat, 24);
+  await fleet.advance(driver, order.id, event("out_for_delivery", 25));
+  const delivery = event("deliver", 24, "Recipient");
+  delete delivery.location;
+  await fleet.advance(driver, order.id, {
+    ...delivery,
+    manualReport: true,
+    manualLocation: { lat: 25, lon: 90, label: "Manual handover" },
+  });
+  assert.equal(order.status, "delivery_review");
+  assert.equal(order.operations.liveLocation.label, "Manual handover");
+  assert.equal(order.operations.events.at(-1).location.lat, 25);
+  assert.deepEqual(order.operations.lastGpsLocation, gps);
+  await fleet.location(driver, {
+    lat: 21,
+    lon: 82,
+    accuracy: 20,
+    resumeGps: true,
+  });
+  assert.equal(order.operations.liveLocation.label, "Manual handover");
+});
+
+test("candidate map exposes fresh and stale idle drivers and own busy drivers, not another dispatcher's busy drivers", async () => {
+  reset();
+  const uid = (n) => "507f1f77bcf86cd7994390" + n;
+  const now = new Date();
+  candidateUsers = [
+    {
+      _id: ids.driver,
+      name: "Available",
+      driverLocation: { ...p, at: now, source: "manual" },
+    },
+    {
+      _id: uid("40"),
+      name: "Stale",
+      driverLocation: {
+        ...dest,
+        at: new Date(Date.now() - 16 * 60000),
+        source: "gps",
+      },
+    },
+    { _id: uid("41"), name: "Own busy", driverLocation: { ...p, at: now } },
+    {
+      _id: uid("42"),
+      name: "Other fleet busy",
+      driverLocation: { ...p, at: now },
+    },
+    { _id: uid("43"), name: "No report" },
+  ];
+  const own = addOrder("44");
+  Object.assign(own, {
+    driver: uid("41"),
+    vehicle: uid("45"),
+    status: "in_transit",
+    activeAssignment: true,
+  });
+  const other = addOrder("46");
+  Object.assign(other, {
+    driver: uid("42"),
+    vehicle: uid("47"),
+    dispatcher: ids.other,
+    status: "in_transit",
+    activeAssignment: true,
+  });
+  const result = await fleet.candidates(dispatcher, order.id);
+  assert.equal(result.drivers.length, 4);
+  assert.ok(!result.drivers.some((d) => d.name === "Other fleet busy"));
+  const stale = result.drivers.find((d) => d.name === "Stale");
+  assert.equal(stale.fresh, false);
+  assert.equal(stale.location.lat, dest.lat);
+  assert.equal(stale.distanceToPickup, null);
+  const owned = result.drivers.find((d) => d.name === "Own busy");
+  assert.equal(owned.activeVehicleId, uid("45"));
+  assert.equal(
+    result.drivers.find((d) => d.name === "No report").location,
+    undefined,
+  );
+  assert.equal(result.drivers.find((d) => d.name === "Available").fresh, true);
 });

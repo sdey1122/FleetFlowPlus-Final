@@ -1,3 +1,4 @@
+import { dispatchPath } from "../../services/helper/dispatchScope";
 import FeedbackAlert from "../../components/common/FeedbackAlert";
 import { confirmModal } from "../../services/helper/feedback";
 import { useFleetWorkflows } from "../../hooks/useWorkflowApi";
@@ -64,7 +65,13 @@ function Workbench({
   const [planned, setPlanned] = useState(0);
   const q = useCustomerData(fetchDispatchCandidates, order.id, 30000);
   const selected = q.data?.vehicles.find((v) => v.id === vehicle);
-  const selectDriver = q.data?.drivers.find((d) => d.id === driver);
+  const canChoose = (d: NonNullable<typeof q.data>["drivers"][number]) =>
+    selected?.assignedDriverId
+      ? d.id === selected.assignedDriverId
+      : !d.activeVehicleId;
+  const selectDriver = q.data?.drivers.find(
+    (d) => d.id === driver && canChoose(d),
+  );
   const rankedDrivers = (q.data?.drivers || [])
     .filter((d) =>
       selected?.assignedDriverId
@@ -251,12 +258,12 @@ function Workbench({
         {q.data?.vehicles.map((v) => (
           <VehicleCard key={v.id} v={v}>
             <Typography variant="body2">
-              {v.distanceToPickup?.toFixed(1)} km from pickup ·{" "}
+              {v.distanceToPickup?.toFixed(1)} km from pickup -{" "}
               {v.plan?.estimatedLitres} L estimated + {v.plan?.reserveLitres} L
               reserve
             </Typography>
             <Typography variant="caption">
-              {v.loadCount ? `${v.loadCount} parcel(s) already staged · ` : ""}
+              {v.loadCount ? `${v.loadCount} parcel(s) already staged - ` : ""}
               Combined payload: {v.payloadKg ?? order.shipment.weight} /{" "}
               {v.capacityKg} kg
             </Typography>
@@ -295,7 +302,7 @@ function Workbench({
       {!q.data?.vehicles.length && (
         <Typography>
           No eligible idle or pre-departure vehicles at this pickup.{" "}
-          <Link to="/dispatcher/vehicles">Manage your fleet</Link>.
+          <Link to={dispatchPath("vehicles")}>Manage your fleet</Link>.
         </Typography>
       )}
       {selected && (
@@ -322,8 +329,8 @@ function Workbench({
           </Button>
           {road && (
             <Alert severity={road.feasible ? "success" : "warning"}>
-              {road.deadheadKm} km to pickup · {road.shipmentKm} km for this
-              parcel · {road.distanceKm} km combined planning distance.
+              {road.deadheadKm} km to pickup - {road.shipmentKm} km for this
+              parcel - {road.distanceKm} km combined planning distance.
               Estimated fuel {road.estimatedLitres} L; reserve{" "}
               {road.reserveLitres} L; required {road.requiredLitres} L;
               projected remaining {road.remainingLitres} L.
@@ -346,13 +353,13 @@ function Workbench({
                 </Alert>
               )}
               <Typography variant="body2">
-                Additional fuel to purchase: {road.additionalLitres ?? 0} L ·
-                Estimated refuelling stops: {road.estimatedRefuelStops ?? 0} ·
+                Additional fuel to purchase: {road.additionalLitres ?? 0} L -
+                Estimated refuelling stops: {road.estimatedRefuelStops ?? 0} -
                 Maximum leg: {road.maxLegKm ?? "—"} km
               </Typography>
               <Typography variant="body2">
                 Estimated journey fuel cost: ₹
-                {((road.estimatedFuelCost ?? 0) / 100).toFixed(2)} · Additional
+                {((road.estimatedFuelCost ?? 0) / 100).toFixed(2)} - Additional
                 fuel purchase: ₹
                 {((road.estimatedRefuelCost ?? 0) / 100).toFixed(2)} (internal
                 estimate, not an extra customer charge).
@@ -412,14 +419,16 @@ function Workbench({
         <CandidateMap
           pickup={order.shipment.pickup}
           vehicle={selected}
-          drivers={rankedDrivers}
+          drivers={q.data?.drivers || []}
           selectedDriver={driver}
+          onSelectDriver={setDriver}
         />
       </Suspense>
       <Alert severity="info">
         Drivers are ranked by straight-line proximity to{" "}
         {selected ? "the selected vehicle" : "the pickup"}. Manual locations are
-        self-reported and valid for 12 hours; GPS reports for 15 minutes.
+        self-reported and valid for 12 hours; GPS reports for 15 minutes. Green
+        markers can be selected; red markers are busy, stale or incompatible.
       </Alert>
       <TextField
         select
@@ -441,10 +450,10 @@ function Workbench({
                 : "GPS"
               : "No recent location"}
             {d.distanceToPickup !== null
-              ? ` · ${d.distanceToPickup.toFixed(1)} km to pickup`
+              ? ` - ${d.distanceToPickup.toFixed(1)} km to pickup`
               : ""}
             {d.vehicleDistance !== null
-              ? ` · ${d.vehicleDistance.toFixed(1)} km to vehicle`
+              ? ` - ${d.vehicleDistance.toFixed(1)} km to vehicle`
               : ""}
           </MenuItem>
         ))}
@@ -536,7 +545,7 @@ function Workbench({
       {saved && (
         <Button
           component={Link}
-          to={`/dispatcher/orders/${order.id}`}
+          to={dispatchPath(`orders/${order.id}`)}
           color="secondary"
           size="small"
           sx={{ justifySelf: "start" }}

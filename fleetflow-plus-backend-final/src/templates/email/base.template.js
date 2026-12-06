@@ -14,7 +14,6 @@ const escapeHTML = (value) =>
       })[character],
   );
 
-// Dynamic OTP expiration text
 const formatExpiry = (seconds) => {
   if (seconds % 60 === 0) {
     const minutes = seconds / 60;
@@ -25,7 +24,6 @@ const formatExpiry = (seconds) => {
   return `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
 };
 
-// Reusable email template
 const baseTemplate = ({
   label,
   title,

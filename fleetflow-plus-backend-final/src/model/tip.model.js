@@ -27,4 +27,7 @@ const schema = new mongoose.Schema(
   { timestamps: true },
 );
 schema.index({ gatewayOrderId: 1 }, { unique: true, sparse: true });
+schema.index({ driver: 1, status: 1, paidAt: -1 });
+schema.index({ customer: 1, status: 1, paidAt: -1 });
+schema.index({ status: 1, paidAt: -1 });
 module.exports = mongoose.model("DriverTip", schema);

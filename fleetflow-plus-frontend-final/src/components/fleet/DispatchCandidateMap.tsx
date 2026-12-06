@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from "react";
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Button, Stack, Typography } from "@mui/material";
 import {
   MapContainer,
   TileLayer,
   CircleMarker,
   Popup,
+  Tooltip,
   useMap,
 } from "react-leaflet";
 import type { IPlace } from "../../types/interface/IPlace";
@@ -28,19 +29,36 @@ export default function DispatchCandidateMap({
   vehicle,
   drivers,
   selectedDriver,
+  onSelectDriver,
 }: {
   pickup: IPlace;
   vehicle?: IVehicle;
   drivers: IDriverCandidate[];
   selectedDriver: string;
+  onSelectDriver: (id: string) => void;
 }) {
   const located = drivers.flatMap((d) =>
-    d.fresh &&
     typeof d.location?.lat === "number" &&
-    typeof d.location?.lon === "number"
+    Number.isFinite(d.location.lat) &&
+    typeof d.location?.lon === "number" &&
+    Number.isFinite(d.location.lon)
       ? [{ ...d, point: [d.location.lat, d.location.lon] as Point }]
       : [],
   );
+  const canSelect = (d: IDriverCandidate) =>
+    vehicle?.assignedDriverId
+      ? vehicle.assignedDriverId === d.id
+      : d.fresh && !d.activeVehicleId;
+  const ready = located.filter((d) => canSelect(d) && d.fresh).length;
+  // Multiple drivers may share the exact same parking position (especially in a demo).
+  // One popup lists them all without inventing offset coordinates.
+  const grouped = new Map<string, typeof located>();
+  for (const d of located) {
+    const key = d.point.join(":");
+    const group = grouped.get(key) || [];
+    group.push(d);
+    grouped.set(key, group);
+  }
   const points = useMemo<Point[]>(
     () => [
       [pickup.lat, pickup.lon],
@@ -58,11 +76,17 @@ export default function DispatchCandidateMap({
         <Typography variant="caption" sx={{ color: "#A6342C" }}>
           ● Selected vehicle
         </Typography>
-        <Typography variant="caption" sx={{ color: "#746047" }}>
-          ● Manual driver pin
+        <Typography
+          variant="caption"
+          sx={{ color: "#27734a", fontWeight: 750 }}
+        >
+          ● Available / compatible ({ready})
         </Typography>
-        <Typography variant="caption" color="success.main">
-          ● GPS driver pin
+        <Typography
+          variant="caption"
+          sx={{ color: "#B74439", fontWeight: 750 }}
+        >
+          ● Busy / stale / unavailable ({located.length - ready})
         </Typography>
       </Stack>
       <Box
@@ -106,37 +130,125 @@ export default function DispatchCandidateMap({
               <Popup>Vehicle: {vehicle.registration}</Popup>
             </CircleMarker>
           )}
-          {located.map((d) => (
-            <CircleMarker
-              key={d.id}
-              center={d.point}
-              radius={d.id === selectedDriver ? 12 : 7}
-              pathOptions={{
-                color:
-                  d.id === selectedDriver
-                    ? "#282825"
-                    : d.location?.source === "manual"
-                      ? "#746047"
-                      : "#27734a",
-                fillColor:
-                  d.location?.source === "manual" ? "#D8C3A5" : "#57a878",
-                fillOpacity: 1,
-                weight: d.id === selectedDriver ? 4 : 2,
-              }}
-            >
-              <Popup>
-                {d.name} ·{" "}
-                {d.location?.source === "manual" ? "Self-reported" : "GPS"}
-                {d.location?.label ? ` · ${d.location.label}` : ""}
-              </Popup>
-            </CircleMarker>
-          ))}
+          {[...grouped.entries()].map(([key, group]) => {
+            const selected = group.some((d) => d.id === selectedDriver);
+            const available = group.filter(
+              (d) => canSelect(d) && d.fresh,
+            ).length;
+            const green = available > 0;
+            return (
+              <CircleMarker
+                key={key}
+                center={group[0].point}
+                radius={selected || group.length > 1 ? 13 : 10}
+                pathOptions={{
+                  color: selected ? "#282825" : "#fff",
+                  fillColor: green ? "#27734a" : "#B74439",
+                  fillOpacity: 1,
+                  weight: selected ? 4 : 3,
+                }}
+              >
+                <Tooltip
+                  direction="top"
+                  offset={[0, -8]}
+                  permanent={selected || group.length > 1}
+                >
+                  {group.length === 1
+                    ? group[0].name
+                    : `${group.length} drivers · ${available} available`}
+                </Tooltip>
+                <Popup>
+                  <Box
+                    sx={{
+                      minWidth: 170,
+                      maxHeight: 250,
+                      overflowY: "auto",
+                      display: "grid",
+                      gap: 1,
+                    }}
+                  >
+                    {group.map((d) => {
+                      const eligible = canSelect(d),
+                        readyNow = eligible && d.fresh;
+                      const status = !d.fresh
+                        ? "Last known · stale"
+                        : !eligible
+                          ? "Busy / incompatible"
+                          : d.activeVehicleId
+                            ? "Compatible shared load"
+                            : "Available";
+                      return (
+                        <Box
+                          key={d.id}
+                          sx={{
+                            p: 0.75,
+                            borderLeft: `3px solid ${readyNow ? "#27734a" : "#B74439"}`,
+                          }}
+                        >
+                          <Typography fontWeight={800} variant="body2">
+                            {d.name}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: readyNow ? "#27734a" : "#B74439",
+                              fontWeight: 700,
+                              display: "block",
+                            }}
+                          >
+                            {status}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{ display: "block" }}
+                          >
+                            {d.location?.source === "manual"
+                              ? "Self-reported location"
+                              : "GPS report"}
+                            {d.location?.label ? ` · ${d.location.label}` : ""}
+                          </Typography>
+                          {d.location?.at && (
+                            <Typography
+                              variant="caption"
+                              sx={{ display: "block" }}
+                            >
+                              Reported{" "}
+                              {new Date(d.location.at).toLocaleString("en-IN", {
+                                timeZone: "Asia/Kolkata",
+                              })}
+                            </Typography>
+                          )}
+                          <Button
+                            size="small"
+                            variant="contained"
+                            disabled={!eligible}
+                            onClick={() => onSelectDriver(d.id)}
+                            sx={{
+                              mt: 1,
+                              textTransform: "none",
+                              borderRadius: 2,
+                            }}
+                          >
+                            {d.id === selectedDriver
+                              ? "Selected"
+                              : "Select driver"}
+                          </Button>
+                        </Box>
+                      );
+                    })}
+                  </Box>
+                </Popup>
+              </CircleMarker>
+            );
+          })}
           <Fit points={points} />
         </MapContainer>
       </Box>
       <Typography variant="caption" color="text.secondary">
-        Only recent location reports are plotted. Manual pins are not verified
-        GPS.
+        {drivers.length - located.length} driver(s) without a reported location
+        cannot be plotted. Red stale pins are last known, not live. Other
+        dispatchers' active trips remain private. Manual pins are self-reported,
+        not verified GPS.
       </Typography>
     </Box>
   );

@@ -317,7 +317,7 @@ export default function BookShipmentPage() {
               {pickup?.label} → {destination?.label}
             </Typography>
             <Chip
-              label={`${(quote.route.distance / 1000).toFixed(1)} km · ${Math.ceil(quote.route.duration / 60)} min road estimate`}
+              label={`${(quote.route.distance / 1000).toFixed(1)} km - ${Math.ceil(quote.route.duration / 60)} min road estimate`}
               sx={{ justifySelf: "start" }}
             />
             <Suspense fallback={<Loading />}>

@@ -1,13 +1,75 @@
-const router = require("express").Router();
+const router = require("express").Router({ mergeParams: true });
 const auth = require("../middleware/auth.middleware");
 const role = require("../middleware/role.middleware");
 const rate = require("../middleware/rateLimit.middleware");
 const validate = require("../validation");
 const v = require("../validation/fleet.validation");
 const c = require("../controller/fleet.controller");
+const fleetRate = rate("fleet", 120, 60, (r) => r.user.id);
 router.use(
-  auth,
-  rate("fleet", 120, 60, (r) => r.user.id),
+  (req, res, next) =>
+    req.adminFleetAuthenticated === true && req.user?.role === "admin"
+      ? next()
+      : auth(req, res, next),
+  (req, res, next) =>
+    req.adminFleetAuthenticated === true && req.user?.role === "admin"
+      ? next()
+      : fleetRate(req, res, next),
+  async (req, res, next) => {
+    if (!req.params.dispatcherId) return next();
+    if (req.user.role !== "admin")
+      throw require("../utils/apiResponse").apiError(
+        403,
+        "FORBIDDEN",
+        "Admin access required.",
+      );
+    const id = req.params.dispatcherId;
+    if (!/^[a-f0-9]{24}$/i.test(id))
+      throw require("../utils/apiResponse").apiError(
+        400,
+        "INVALID_ID",
+        "Invalid dispatcher ID.",
+      );
+    const actor = req.user;
+    const target =
+      id === String(actor.id)
+        ? actor
+        : await require("../model/auth.model").findOne({
+            _id: id,
+            role: "dispatcher",
+          });
+    if (!target)
+      throw require("../utils/apiResponse").apiError(
+        404,
+        "NOT_FOUND",
+        "Dispatcher not found.",
+      );
+    if (target.deletedAt && req.method !== "GET")
+      throw require("../utils/apiResponse").apiError(
+        403,
+        "ACCOUNT_REMOVED",
+        "This dispatcher has been removed; historical records are read-only.",
+      );
+    req.auditActor = actor;
+    if (
+      !require("../services/account-status").allowed(target) &&
+      req.method !== "GET" &&
+      (/^\/vehicles$/.test(req.path) || /\/(inspection|assign)$/.test(req.path))
+    )
+      throw require("../utils/apiResponse").apiError(
+        409,
+        "ACCOUNT_ON_HOLD",
+        "Activate this dispatcher before taking on new work.",
+      );
+    req.user = {
+      id: target.id,
+      role: "dispatcher",
+      name: target.name,
+      unlimitedFleet:
+        target.role === "admin" && String(target.id) === String(actor.id),
+    };
+    next();
+  },
   async (req, res, next) => {
     await require("../config/fleet-indexes")();
     next();

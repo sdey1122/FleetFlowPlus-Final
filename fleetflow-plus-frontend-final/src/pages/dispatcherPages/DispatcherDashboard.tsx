@@ -1,8 +1,9 @@
+import { dispatchPath } from "../../services/helper/dispatchScope";
 import FeedbackAlert from "../../components/common/FeedbackAlert";
 import { fetchFleetOverview } from "../../redux/thunks/fleetThunks";
 import StaffFinanceChart from "../../components/fleet/StaffFinanceChart";
 import { Box, Button, Typography, Alert, Stack, Paper } from "@mui/material";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useAppSelector } from "../../hooks/useAppSelector";
 import { useCustomerData } from "../../hooks/useCustomerData";
 import {
@@ -14,6 +15,8 @@ import {
 import { money, dateTime } from "../../constants/shipment";
 export default function DispatcherDashboard() {
   const user = useAppSelector((s) => s.auth.user);
+  const { dispatcherId } = useParams();
+  const unlimited = user?.role === "admin" && dispatcherId === user.id;
   const q = useCustomerData(fetchFleetOverview, undefined, 30000);
   const d = q.data;
   return (
@@ -23,12 +26,12 @@ export default function DispatcherDashboard() {
         title={`Welcome, ${user?.name || "Dispatcher"}.`}
         description="Coordinate paid shipments, fuel readiness and driver assignments from your own fleet workspace."
       >
-        <Button component={Link} to="/dispatcher/queue" variant="contained">
+        <Button component={Link} to={dispatchPath("queue")} variant="contained">
           Open dispatch queue
         </Button>
         <Button
           component={Link}
-          to="/dispatcher/vehicles"
+          to={dispatchPath("vehicles")}
           variant="outlined"
           sx={{ color: "inherit", borderColor: "currentColor" }}
         >
@@ -74,7 +77,7 @@ export default function DispatcherDashboard() {
               <Metric
                 label="Collected shipment value"
                 value={money(d.finance.gross)}
-                detail="Completed orders · including GST"
+                detail="Completed orders - including GST"
               />
               <Metric
                 label="Fuel surcharge"
@@ -135,8 +138,10 @@ export default function DispatcherDashboard() {
           </Paper>
           {d.vehicles.length === 0 && (
             <Alert severity="warning">
-              Register at least one vehicle before assigning shipments. You can
-              register up to five.
+              Register at least one vehicle before assigning shipments.{" "}
+              {unlimited
+                ? "Your admin fleet has no fixed vehicle quota."
+                : "You can register up to five."}
             </Alert>
           )}
           <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
@@ -189,7 +194,7 @@ export default function DispatcherDashboard() {
             }}
           >
             {d.active.map((o) => (
-              <OrderCard key={o.id} o={o} to={`/dispatcher/orders/${o.id}`} />
+              <OrderCard key={o.id} o={o} to={dispatchPath(`orders/${o.id}`)} />
             ))}
             {!d.active.length && (
               <Typography color="text.secondary">
@@ -201,7 +206,7 @@ export default function DispatcherDashboard() {
             Recent completed / failed shipments
           </Typography>
           {d.history.slice(0, 4).map((o) => (
-            <OrderCard key={o.id} o={o} to={`/dispatcher/orders/${o.id}`} />
+            <OrderCard key={o.id} o={o} to={dispatchPath(`orders/${o.id}`)} />
           ))}
           {!d.history.length && (
             <Typography color="text.secondary">

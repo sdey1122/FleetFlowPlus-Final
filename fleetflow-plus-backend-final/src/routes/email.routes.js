@@ -14,7 +14,6 @@ const { apiError } = require("../utils/apiResponse");
 
 const router = express.Router();
 
-// Validate AMP email request headers
 const ampCors = (req, res, next) => {
   if (process.env.AMP_EMAIL_ENABLED !== "true") {
     return next(apiError(404, "NOT_FOUND", "Route unavailable."));

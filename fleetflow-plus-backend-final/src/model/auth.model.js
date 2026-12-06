@@ -41,6 +41,9 @@ const schema = new mongoose.Schema(
       required: true,
     },
 
+    // Existing staff retain access; new staff are explicitly placed on hold at registration.
+    staffStatus: { type: String, enum: ["pending", "active", "inactive"] },
+    deletedAt: { type: Date, default: null },
     isEmailVerified: {
       type: Boolean,
       default: false,
@@ -109,4 +112,5 @@ schema.index(
   },
 );
 
+schema.index({ role: 1, deletedAt: 1, createdAt: -1, _id: -1 });
 module.exports = mongoose.model("User", schema);

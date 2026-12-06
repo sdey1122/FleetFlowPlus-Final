@@ -5,4 +5,5 @@ export interface IDriverLocation {
   source?: "gps" | "manual";
   label?: string;
   accuracy?: number;
+  trackingMode?: "manual-trip";
 }

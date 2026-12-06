@@ -3,7 +3,6 @@ const DAY = 86400000;
 const IST = 19800000;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-// Treat calendar dates as UTC day numbers; convert to IST instants only for MongoDB.
 function expenseWindow(
   months = 12,
   year,

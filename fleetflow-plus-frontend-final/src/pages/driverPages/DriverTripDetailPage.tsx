@@ -3,7 +3,11 @@ import { confirmModal } from "../../services/helper/feedback";
 import { useFleetWorkflows } from "../../hooks/useWorkflowApi";
 import { fetchFleetOrder } from "../../redux/thunks/fleetThunks";
 import DriverFailureReport from "../../components/fleet/DriverFailureReport";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+import type { IPlace } from "../../types/interface/IPlace";
+const ManualLocationDialog = lazy(
+  () => import("../../components/fleet/ManualDriverLocationDialog"),
+);
 import { useParams, Link } from "react-router-dom";
 import {
   Box,
@@ -17,7 +21,7 @@ import {
   FormControlLabel,
   Checkbox,
 } from "@mui/material";
-import { PackageCheck } from "lucide-react";
+import { MapPin, PackageCheck } from "lucide-react";
 import { useCustomerData } from "../../hooks/useCustomerData";
 import { useFleetAction } from "../../hooks/useFleetAction";
 import { OrderCard } from "../../components/fleet/FleetCards";
@@ -56,9 +60,11 @@ function TripReport({
   const [refuelCount, setRefuelCount] = useState(
     String(o.operations?.refuelCount ?? 0),
   );
-  const [manual, setManual] = useState(
-    o.operations?.liveLocation?.source === "manual",
-  );
+  const [manual, setManual] = useState(false);
+  const serverManual = o.operations?.liveLocation?.source === "manual";
+  const [manualPin, setManualPin] = useState<IPlace | undefined>();
+  const [mapOpen, setMapOpen] = useState(false);
+  const useManual = serverManual || manual || !!manualPin;
   const action = useFleetAction();
   const selected: TripAction | undefined = delivery
     ? "deliver"
@@ -88,14 +94,21 @@ function TripReport({
           return;
         const ok = await action.run(
           async () => {
-            const location = manual ? undefined : await getGps();
+            if (manualPin)
+              window.dispatchEvent(new Event("fleetflow:pause-gps"));
+            const location = useManual ? undefined : await getGps();
             await fleetApi.progress(o.id, {
               eventId,
               event: selected,
               fuelLitres: Number(fuel),
               refuelCount: Number(refuelCount),
               note,
-              ...(location ? { location } : { manualReport: true }),
+              ...(location
+                ? { location }
+                : {
+                    manualReport: true,
+                    ...(manualPin ? { manualLocation: manualPin } : {}),
+                  }),
               ...(delivery ? { recipient } : {}),
             });
           },
@@ -107,6 +120,7 @@ function TripReport({
           setEventId(crypto.randomUUID());
           setNote("");
           setRecipient("");
+          setManualPin(undefined);
           onDone();
         }
       }}
@@ -192,18 +206,64 @@ function TripReport({
       <FormControlLabel
         control={
           <Checkbox
-            checked={manual}
-            onChange={(e) => setManual(e.target.checked)}
+            checked={useManual}
+            disabled={serverManual}
+            onChange={(e) => {
+              setManual(e.target.checked);
+              if (!e.target.checked) setManualPin(undefined);
+            }}
           />
         }
-        label="Submit manual status report without GPS"
+        label="Use manual location / report without GPS"
       />
-      {manual && (
-        <Alert severity="warning">
-          No location will be recorded for this event. The map retains the last
-          reported manual or GPS position. Use only for a genuine status report
-          or a test shipment demonstration.
+      <Button
+        type="button"
+        variant="outlined"
+        startIcon={<MapPin size={17} />}
+        disabled={action.busy}
+        onClick={() => {
+          window.dispatchEvent(new Event("fleetflow:pause-gps"));
+          setMapOpen(true);
+        }}
+        sx={{ justifySelf: "start", borderRadius: 2 }}
+      >
+        {manualPin
+          ? "Change selected location"
+          : "Select manual stop / delivery location"}
+      </Button>
+      {useManual && (
+        <Alert
+          severity={
+            manualPin || o.operations?.liveLocation?.source === "manual"
+              ? "info"
+              : "warning"
+          }
+        >
+          {manualPin
+            ? `Selected: ${manualPin.label}. The pin will be saved with this report.`
+            : o.operations?.liveLocation?.source === "manual"
+              ? `Using last self-reported pin: ${o.operations.liveLocation.label || "Map location"}. Select a new pin if you have moved, or resume GPS using the controls above.`
+              : "No new location will be recorded unless you select a pin. The last known map location is retained."}
         </Alert>
+      )}
+      {mapOpen && (
+        <Suspense fallback={<Typography>Opening map…</Typography>}>
+          <ManualLocationDialog
+            trip
+            selectOnly
+            previous={manualPin || o.operations?.liveLocation}
+            onClose={() => setMapOpen(false)}
+            onSaved={(p) => {
+              setManualPin({
+                lat: p.lat,
+                lon: p.lon,
+                label: p.label || "Self-reported map pin",
+              });
+              setManual(true);
+              setMapOpen(false);
+            }}
+          />
+        </Suspense>
       )}
       {action.error && (
         <FeedbackAlert severity="error">{action.error}</FeedbackAlert>
@@ -257,20 +317,20 @@ export default function DriverTripDetailPage() {
               <Box sx={{ flex: 1 }}>
                 <Typography fontWeight={800}>Pickup / sender</Typography>
                 <Typography>
-                  {o.shipment.senderName} · {o.shipment.senderPhone}
+                  {o.shipment.senderName} - {o.shipment.senderPhone}
                 </Typography>
                 <Typography>{o.shipment.pickupAddress}</Typography>
               </Box>
               <Box sx={{ flex: 1 }}>
                 <Typography fontWeight={800}>Delivery / recipient</Typography>
                 <Typography>
-                  {o.shipment.recipientName} · {o.shipment.recipientPhone}
+                  {o.shipment.recipientName} - {o.shipment.recipientPhone}
                 </Typography>
                 <Typography>{o.shipment.deliveryAddress}</Typography>
               </Box>
             </Stack>
             <Typography variant="body2" sx={{ mt: 2 }}>
-              {o.shipment.description} ·{" "}
+              {o.shipment.description} -{" "}
               {o.shipment.instructions || "No extra instructions"}
             </Typography>
             <Typography fontWeight={800} sx={{ mt: 1 }}>
@@ -289,7 +349,7 @@ export default function DriverTripDetailPage() {
             </Typography>
             {o.tip?.status === "paid" && (
               <Typography variant="body2">
-                Verified tip: {money(o.tip.amount)} · Combined earnings:{" "}
+                Verified tip: {money(o.tip.amount)} - Combined earnings:{" "}
                 {money((o.operations?.driverEarning || 0) + o.tip.amount)}
               </Typography>
             )}

@@ -3,11 +3,17 @@ const { verifyToken } = require("../utils/generateToken");
 const { readSession } = require("../services/session.service");
 const checkSocketSession = async (token) => {
   const claims = verifyToken("access", token);
-  await readSession(claims);
-  const user = await User.findById(claims.sub).select("+sessionVersion");
-  if (!user?.isEmailVerified || user.sessionVersion !== claims.sv)
+  const [, user] = await Promise.all([
+    readSession(claims),
+    User.findById(claims.sub).select("+sessionVersion"),
+  ]);
+  if (
+    !user?.isEmailVerified ||
+    !require("../services/account-status").allowed(user) ||
+    user.sessionVersion !== claims.sv
+  )
     throw new Error("Unauthorized");
-  return claims;
+  return { ...claims, role: user.role };
 };
 const socketAuth = async (socket, next) => {
   try {

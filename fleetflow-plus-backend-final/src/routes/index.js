@@ -17,6 +17,7 @@ router.use(
     res.set("Cache-Control", "no-store");
     next();
   },
+  require("../middleware/audit.middleware"),
   require("./auth.routes"),
 );
 const db = async (req, res, next) => {
@@ -24,8 +25,34 @@ const db = async (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 };
-router.use("/notifications", db, require("./notification.routes"));
-router.use("/contact", db, require("./contact.routes"));
-router.use("/shipments", db, require("./shipment.routes"));
-router.use("/fleet", db, require("./fleet.routes"));
+router.use(
+  "/notifications",
+  db,
+  require("../middleware/audit.middleware"),
+  require("./notification.routes"),
+);
+router.use(
+  "/contact",
+  db,
+  require("../middleware/audit.middleware"),
+  require("./contact.routes"),
+);
+router.use(
+  "/shipments",
+  db,
+  require("../middleware/audit.middleware"),
+  require("./shipment.routes"),
+);
+router.use(
+  "/fleet",
+  db,
+  require("../middleware/audit.middleware"),
+  require("./fleet.routes"),
+);
+router.use(
+  "/admin-api",
+  db,
+  require("../middleware/audit.middleware"),
+  require("./admin.routes"),
+);
 module.exports = router;

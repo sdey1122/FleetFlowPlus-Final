@@ -8,7 +8,7 @@ async function load(id, session, now) {
   const account = await User.findById(id)
     .select("+walletBalance +walletCredits")
     .session(session);
-  if (!account)
+  if (!account || account.deletedAt)
     throw apiError(404, "CUSTOMER_NOT_FOUND", "Customer not found.");
   const stored = account.walletBalance || 0;
   let credits = account.walletCredits;
@@ -37,9 +37,10 @@ async function load(id, session, now) {
 }
 async function save(id, credits, session) {
   const result = await User.updateOne(
-    { _id: id },
+    { _id: id, deletedAt: null },
     {
       $set: { walletCredits: credits, walletBalance: rules.balanceOf(credits) },
+      $inc: { __v: 1 },
     },
     { session },
   );
@@ -47,10 +48,10 @@ async function save(id, credits, session) {
     throw apiError(409, "CUSTOMER_NOT_FOUND", "Wallet customer unavailable.");
 }
 async function debit(id, total, useWallet, session, now = new Date()) {
-  const { current, changed } = await load(id, session, now);
+  const { current } = await load(id, session, now);
   const split = walletSplit(total, useWallet ? rules.balanceOf(current) : 0);
-  if (changed || split.walletUsed)
-    await save(id, rules.spend(current, split.walletUsed), session);
+  // Always write the user record to serialize checkout against admin removal.
+  await save(id, rules.spend(current, split.walletUsed), session);
   return split;
 }
 async function refund(id, orderId, amount, session, now = new Date()) {

@@ -19,6 +19,7 @@ const withSession = (res, message, result) => {
 };
 const register = async (req, res) => {
   const result = await auth.register(req.body);
+  req.auditSubject = result.user;
   return success(
     res,
     201,
@@ -28,10 +29,11 @@ const register = async (req, res) => {
     result,
   );
 };
-const verifyEmail = async (req, res) =>
-  success(res, 200, "Email verified successfully.", {
-    user: await auth.verifyEmail(req.body),
-  });
+const verifyEmail = async (req, res) => {
+  const user = await auth.verifyEmail(req.body);
+  req.auditSubject = user;
+  return success(res, 200, "Email verified successfully.", { user });
+};
 const resendOTP = async (req, res) =>
   success(
     res,
@@ -39,8 +41,11 @@ const resendOTP = async (req, res) =>
     "New verification code sent.",
     await auth.resendOTP(req.body),
   );
-const login = async (req, res) =>
-  withSession(res, "Login successful.", await auth.login(req.body));
+const login = async (req, res) => {
+  const result = await auth.login(req.body);
+  req.auditSubject = result.user;
+  return withSession(res, "Login successful.", result);
+};
 const refresh = async (req, res) => {
   const token = req.cookies[cookieName];
   if (!token) throw apiError(401, "AUTH_REQUIRED", "Refresh cookie missing.");

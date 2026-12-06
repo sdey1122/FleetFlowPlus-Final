@@ -1,18 +1,38 @@
 import { Box, CircularProgress, Typography } from "@mui/material";
+import { colors as c } from "../../theme/palette";
 export default function Loading() {
   return (
     <Box
       role="status"
+      aria-live="polite"
       sx={{
-        minHeight: 160,
+        minHeight: 180,
         display: "grid",
         placeContent: "center",
         justifyItems: "center",
-        gap: 2,
+        gap: 1.5,
+        p: 3,
       }}
     >
-      <CircularProgress size={26} />
-      <Typography variant="body2">Getting things ready…</Typography>
+      <Box
+        sx={{
+          width: 54,
+          height: 54,
+          borderRadius: 3,
+          border: `1px solid ${c.line}`,
+          bgcolor: c.paper,
+          display: "grid",
+          placeItems: "center",
+        }}
+      >
+        <CircularProgress size={27} thickness={4} sx={{ color: c.coral }} />
+      </Box>
+      <Typography variant="body2" fontWeight={750}>
+        Getting things ready…
+      </Typography>
+      <Typography variant="caption" color="text.secondary">
+        Loading your workspace
+      </Typography>
     </Box>
   );
 }

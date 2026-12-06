@@ -154,12 +154,11 @@ test("public feedback uses top-level Sonner transport and never queues a dialog"
   assert.equal(calls.length, 5);
   assert.equal(f.feedbackSnapshot().length, 0);
 });
-test("each role dashboard retains the centered feedback queue and no Sonner messages", () => {
+test("customer and staff dashboards retain the centered feedback queue and no Sonner messages", () => {
   for (const pathname of [
     "/customer/profile",
     "/dispatcher/vehicles",
     "/driver/trips/123",
-    "/admin/dashboard",
   ]) {
     const calls = [];
     const f = load("src/services/helper/feedback.ts", {
@@ -179,4 +178,55 @@ test("public paths sharing role-name prefixes are not treated as dashboards", ()
   assert.equal(isDashboardPath("/customer-support"), false);
   assert.equal(isDashboardPath("/about"), false);
   assert.equal(isDashboardPath("/driver"), true);
+});
+
+test("admin dashboard feedback uses Sonner, not centered alert", () => {
+  const calls = [];
+  const f = load("src/services/helper/feedback.ts", {
+    pathname: "/admin/dashboard",
+    toastCalls: calls,
+  });
+  f.feedback.success("Activated");
+  f.feedback.error("Failed");
+  assert.deepEqual(calls, [
+    ["success", "Activated"],
+    ["error", "Failed"],
+  ]);
+  assert.equal(f.feedbackSnapshot().length, 0);
+});
+
+test("admin scoped fleet API and navigation stay in delegated workspace", () => {
+  const id = "507f1f77bcf86cd799439011";
+  const f = load("src/services/helper/dispatchScope.ts", {
+    pathname: `/admin/operations/${id}/queue`,
+  });
+  assert.equal(
+    f.fleetPath("fleet/orders/123/assign"),
+    `admin-api/dispatchers/${id}/fleet/orders/123/assign`,
+  );
+  assert.equal(f.dispatchPath("vehicles"), `/admin/operations/${id}/vehicles`);
+  const ordinary = load("src/services/helper/dispatchScope.ts", {
+    pathname: "/dispatcher/queue",
+  });
+  assert.equal(ordinary.fleetPath("fleet/overview"), "fleet/overview");
+  assert.equal(ordinary.dispatchPath("vehicles"), "/dispatcher/vehicles");
+});
+
+test("admin account deletion can require a centered confirmation, with Sonner feedback retained", async () => {
+  const calls = [];
+  const f = load("src/services/helper/feedback.ts", {
+    pathname: "/admin/accounts",
+    toastCalls: calls,
+  });
+  const confirmed = f.confirmModal(
+    "Delete this account?",
+    "Delete account",
+    true,
+  );
+  assert.equal(f.feedbackSnapshot().length, 1);
+  assert.equal(f.feedbackSnapshot()[0].kind, "confirm");
+  f.dismissFeedback(f.feedbackSnapshot()[0].id, true);
+  assert.equal(await confirmed, true);
+  f.feedback.success("Deleted");
+  assert.deepEqual(calls, [["success", "Deleted"]]);
 });

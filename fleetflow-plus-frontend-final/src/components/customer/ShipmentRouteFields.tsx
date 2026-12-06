@@ -130,7 +130,7 @@ export default function ShipmentRouteFields({
           {route && (
             <Chip
               sx={{ justifySelf: "start" }}
-              label={`${(route.distance / 1000).toFixed(1)} km · ${Math.ceil(route.duration / 60)} min road estimate`}
+              label={`${(route.distance / 1000).toFixed(1)} km - ${Math.ceil(route.duration / 60)} min road estimate`}
             />
           )}
           <Suspense fallback={<Loading />}>

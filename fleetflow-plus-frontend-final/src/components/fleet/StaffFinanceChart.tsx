@@ -31,7 +31,7 @@ export default function StaffFinanceChart({
   const q = useCustomerData(
     fetchFleetAnalytics,
     { months, year, grouping: group },
-    30000,
+    60000,
   );
   const chart = q.data?.chart;
   const rows =
@@ -50,7 +50,7 @@ export default function StaffFinanceChart({
         {driver ? "Earnings & tips" : "Delivery revenue & driver tips"}
       </Typography>
       <Typography variant="caption" color="text.secondary">
-        Completed deliveries and captured tips · IST · INR · tips are not
+        Completed deliveries and captured tips - IST - INR - tips are not
         dispatcher income
       </Typography>
       <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", mt: 2 }}>
@@ -105,7 +105,7 @@ export default function StaffFinanceChart({
       )}
       {chart && (
         <Typography fontWeight={850} sx={{ mt: 2 }}>
-          {name}: {money(chart.total)} · Tips:{" "}
+          {name}: {money(chart.total)} - Tips:{" "}
           {money(chart.points.reduce((a, p) => a + p.tips, 0))}
         </Typography>
       )}
@@ -130,6 +130,7 @@ export default function StaffFinanceChart({
             />
             <Legend />
             <Bar
+              isAnimationActive={false}
               dataKey="primary"
               name={name}
               fill="#E85A4F"
@@ -137,6 +138,7 @@ export default function StaffFinanceChart({
               radius={[4, 4, 0, 0]}
             />
             <Bar
+              isAnimationActive={false}
               dataKey="tip"
               name="Tips"
               fill="#8E8D8A"

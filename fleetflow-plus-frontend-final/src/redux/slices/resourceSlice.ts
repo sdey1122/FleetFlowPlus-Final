@@ -1,4 +1,13 @@
 import {
+  fetchAdminDispatchers,
+  fetchAdminOverview,
+  fetchAdminUsers,
+  fetchAdminUserDetail,
+  fetchAdminLogs,
+  fetchAdminOrders,
+  fetchAdminOrderDetail,
+} from "../thunks/adminThunks";
+import {
   createSlice,
   isPending,
   isFulfilled,
@@ -21,6 +30,13 @@ import { sessionCleared } from "./authSlice";
 import type { IApiError } from "../../types/interface/IApiError";
 
 const reads = [
+  fetchAdminDispatchers,
+  fetchAdminOverview,
+  fetchAdminUsers,
+  fetchAdminUserDetail,
+  fetchAdminLogs,
+  fetchAdminOrders,
+  fetchAdminOrderDetail,
   fetchWallet,
   fetchCustomerOverview,
   fetchShipmentOrders,

@@ -61,9 +61,16 @@ export default function VerifyEmailModal() {
         initial={{ email: p?.email || "", otp: "" }}
         submitLabel="Verify my email"
         onSubmit={async (v) => {
-          await authActions.verify({ email: v.email, otp: v.otp });
+          const result = await authActions.verify({
+            email: v.email,
+            otp: v.otp,
+          });
           modal.pending(null);
-          toast.success("Account verified. Welcome to FleetFlow Plus!");
+          toast.success(
+            result.user.staffStatus === "pending"
+              ? "Email verified. Your account is on hold pending physical identity verification at your branch."
+              : "Account verified. Welcome to FleetFlow Plus!",
+          );
           modal.open("login");
         }}
         extra={

@@ -84,7 +84,7 @@ export default function DriverTipLedger({
             Tip history
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {totalCount} verified tips · {money(totalAmount)} lifetime total
+            {totalCount} verified tips - {money(totalAmount)} lifetime total
           </Typography>
         </Box>
         <Button size="small" onClick={refresh}>

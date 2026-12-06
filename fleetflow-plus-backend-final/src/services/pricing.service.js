@@ -6,7 +6,6 @@ const {
 } = require("../constants/shipping");
 const { apiError } = require("../utils/apiResponse");
 const { fuelTariff } = require("./billing-rules.service");
-// Integer paise; chargeable weight rounded UP to the next 0.5 kg.
 function price(shipment, distanceMeters) {
   const { weight, length, width, height } = shipment;
   if (

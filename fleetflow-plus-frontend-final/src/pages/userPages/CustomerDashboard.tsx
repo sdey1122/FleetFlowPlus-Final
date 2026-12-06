@@ -252,7 +252,7 @@ export default function CustomerDashboard() {
         </Typography>
         {q.data?.wallet?.credits?.map((c) => (
           <Typography key={c.id} variant="caption">
-            {money(c.amount)} available · expires {dateTime(c.expiresAt)} IST
+            {money(c.amount)} available - expires {dateTime(c.expiresAt)} IST
           </Typography>
         ))}
         <Divider />
@@ -260,7 +260,7 @@ export default function CustomerDashboard() {
           Tips & wallet activity
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          {q.data?.tipCount || 0} verified tips · Available wallet credit can be
+          {q.data?.tipCount || 0} verified tips - Available wallet credit can be
           used for new shipments.
         </Typography>
         {q.data?.recentTips?.map((t) => (
@@ -286,7 +286,7 @@ export default function CustomerDashboard() {
                 View tipped shipment
               </Button>
               <Typography variant="caption" display="block">
-                {dateTime(t.paidAt)} IST · {t.paymentId}
+                {dateTime(t.paidAt)} IST - {t.paymentId}
               </Typography>
             </Box>
             <Typography fontWeight={800}>{money(t.amount)}</Typography>
@@ -313,7 +313,7 @@ export default function CustomerDashboard() {
             <Typography variant="body2">
               {t.used > 0 ? `Credit used: ${money(t.used)}` : ""}
               {t.refund
-                ? `${t.used > 0 ? " · " : ""}Refund credited: ${money(t.refund.amount)} (${dateTime(t.refund.at)} IST)`
+                ? `${t.used > 0 ? " - " : ""}Refund credited: ${money(t.refund.amount)} (${dateTime(t.refund.at)} IST)`
                 : ""}
             </Typography>
           </Box>
@@ -339,7 +339,7 @@ export default function CustomerDashboard() {
             Shipment expenses
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            Paid shipment value (before refunds) · IST · INR
+            Paid shipment value (before refunds) - IST - INR
           </Typography>
           <Box
             sx={{
@@ -414,7 +414,7 @@ export default function CustomerDashboard() {
                   {money(expenses.total)}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {fullDate(expenses.start)} – {fullDate(expenses.end)} ·{" "}
+                  {fullDate(expenses.start)} – {fullDate(expenses.end)} -{" "}
                   {expenses.grouping === "weekly"
                     ? "Weekly totals"
                     : "Daily totals"}
