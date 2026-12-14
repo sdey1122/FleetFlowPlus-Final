@@ -77,14 +77,11 @@ export const adminApi = {
       });
       return data;
     } catch (error) {
+      // Binary downloads also receive JSON error bodies as Blobs.
       if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
         const body = await error.response.data.text();
         let parsed: { code?: string; message?: string } | undefined;
-        try {
-          parsed = JSON.parse(body);
-        } catch {
-          /* error */
-        }
+        try { parsed = JSON.parse(body); } catch { /* Non-JSON transport error */ }
         if (typeof parsed?.message === "string") throw parsed;
       }
       throw error;
