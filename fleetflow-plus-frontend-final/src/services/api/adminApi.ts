@@ -1,3 +1,4 @@
+import axios from "axios";
 import { http } from "./axiosInstance";
 import type { IApiResponse } from "../../types/interface/IApiResponse";
 import type {
@@ -5,6 +6,7 @@ import type {
   IAdminPage,
   IAdminUser,
   IAdminQuery,
+  IAdminExportQuery,
   IAdminDetail,
   IAuditEvent,
   IAdminChange,
@@ -66,12 +68,26 @@ export const adminApi = {
   remove: async (id: string) =>
     (await http.delete<IApiResponse<IAdminChange>>(`admin-api/users/${id}`))
       .data.data,
-  exportLogs: async (q: IAdminQuery, signal?: AbortSignal) =>
-    (
-      await http.get<string>("admin-api/logs/export", {
+  exportLogs: async (q: IAdminExportQuery, signal?: AbortSignal) => {
+    try {
+      const { data } = await http.get<Blob>("admin-api/logs/export", {
         params: q,
         signal,
-        responseType: "text",
-      })
-    ).data,
+        responseType: "blob",
+      });
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+        const body = await error.response.data.text();
+        let parsed: { code?: string; message?: string } | undefined;
+        try {
+          parsed = JSON.parse(body);
+        } catch {
+          /* error */
+        }
+        if (typeof parsed?.message === "string") throw parsed;
+      }
+      throw error;
+    }
+  },
 };

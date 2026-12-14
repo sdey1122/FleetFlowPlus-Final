@@ -107,10 +107,29 @@ add("get", "/admin-api/logs", "Paginated retained audit trail", [
 add(
   "get",
   "/admin-api/logs/export",
-  "Excel-compatible CSV of retained audit trail",
-  filters,
+  "Download retained audit trail as a charted Excel workbook or CSV",
+  [
+    ...filters,
+    {
+      name: "format",
+      in: "query",
+      schema: { type: "string", enum: ["xlsx", "csv"], default: "csv" },
+    },
+  ],
 );
-// Reuse existing documented dispatcher operations with an admin-only scope.
+paths["/admin-api/logs/export"].get.responses[200] = {
+  description: "Audit report download",
+  content: {
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+      schema: { type: "string", format: "binary" },
+    },
+    "text/csv": { schema: { type: "string" } },
+  },
+};
+paths["/admin-api/logs/export"].get.responses[413] = {
+  description: "Excel event limit exceeded; narrow filters or export CSV",
+};
+
 for (const [path, ops] of Object.entries(require("./fleet.swagger"))) {
   const scope = path.replace(
     "/fleet/",

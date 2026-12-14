@@ -45,7 +45,6 @@ function expenseWindow(
     start: iso(first),
     end: iso(last),
     matchFrom: new Date(first - IST),
-    // Never count a payment dated in the future, even when viewing a future year.
     matchUntil: new Date(Math.min(last + DAY - IST, now.getTime())),
   };
 }
@@ -55,7 +54,6 @@ function expenseSeries(window, rows) {
   const points = [];
   const monthly = new Map();
   for (let d = window.first; d <= window.last; ) {
-    // Calendar weeks run Monday–Sunday; the first/last week may be partial.
     const days =
       window.grouping === "daily" ? 1 : 7 - ((new Date(d).getUTCDay() + 6) % 7);
     const end = Math.min(window.last, d + (days - 1) * DAY);
@@ -82,7 +80,6 @@ function expenseSeries(window, rows) {
       total: points.reduce((sum, p) => sum + p.total, 0),
       points,
     },
-    // Retain the legacy monthly response for older frontend builds.
     monthly: [...monthly].map(([_id, total]) => ({ _id, total })),
   };
 }

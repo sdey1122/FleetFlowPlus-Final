@@ -35,7 +35,7 @@ test("empty audit details show a dash; failed payment has readable reason", () =
     },
   });
   assert.match(r.description, /unsuccessful/);
-  assert.match(r.detailsText, /VEHICLE BUSY/);
+  assert.match(r.detailsText, /vehicle is already reserved/);
   assert.match(r.detailsText, /Planned refuelling stops: 0/);
   assert.match(r.detailsText, /Active: No/);
   assert.match(

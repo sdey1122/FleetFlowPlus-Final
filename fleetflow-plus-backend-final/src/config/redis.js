@@ -8,8 +8,6 @@ const client = new Redis({
 const prefix = process.env.REDIS_PREFIX || "fleetflow:";
 const key = (value) => `${prefix}${value}`;
 
-// Preserve the command interface used by the existing OTP/session services.
-// REST does not require a TCP connection or disconnect().
 const redis = {
   ping: () => client.ping(),
   get: (name) => client.get(key(name)),

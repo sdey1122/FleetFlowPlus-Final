@@ -1,4 +1,3 @@
-// Explicit, narrow migration. Do not syncIndexes/drop unrelated indexes.
 let pending;
 module.exports = function prepareFleetIndexes(
   Order = require("../model/order.model"),

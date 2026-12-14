@@ -38,7 +38,6 @@ const deliver = async (purpose, user, token) => {
 };
 
 const register = async (data) => {
-  // Prevent unauthorized role registration
   if (
     !PUBLIC_ROLES.includes(data.role) ||
     data.email === process.env.ADMIN_EMAIL?.trim().toLowerCase()
@@ -50,7 +49,6 @@ const register = async (data) => {
     );
   }
 
-  // Check duplicate email
   const existingEmail = await User.exists({
     email: data.email,
   });
@@ -63,7 +61,6 @@ const register = async (data) => {
     );
   }
 
-  // Check duplicate phone number
   const existingPhone = await User.exists({
     phone: data.phone,
   });
@@ -76,10 +73,8 @@ const register = async (data) => {
     );
   }
 
-  // Hash password
   const hashedPassword = await bcrypt.hash(data.password, 12);
 
-  // Create user
   const user = await User.create({
     name: data.name,
     email: data.email,
@@ -91,13 +86,10 @@ const register = async (data) => {
 
   await notification.registered(user);
 
-  // Generate reverification token
   const reverifyToken = reverify(user);
 
-  // Generate and send verification OTP
   const delivery = await deliver("verify", user, reverifyToken);
 
-  // Return registration response
   return {
     user: publicUser(user),
     reverifyToken,
@@ -155,7 +147,7 @@ const resendOTP = async ({ reverifyToken }) => {
     );
   return { email: user.email, reverifyToken: freshToken, ...delivery };
 };
-// Valid bcrypt hash used to keep unknown-account login work similar to known-account login.
+
 const dummyHash = bcrypt.hashSync("FleetFlowDummy!Password", 12);
 const login = async ({ email, password }) => {
   const user = await User.findOne({ email }).select(
@@ -203,7 +195,6 @@ const forgotPassword = async ({ email }) => {
       if (error.code !== "OTP_COOLDOWN") throw error;
     }
   }
-  // Keep the same public response for known, unknown and cooling-down accounts.
   return { expiresIn: getEnv().otpTTL };
 };
 const resetPassword = async ({ email, otp, password }) => {

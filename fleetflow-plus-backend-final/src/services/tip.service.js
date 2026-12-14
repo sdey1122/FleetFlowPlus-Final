@@ -144,8 +144,6 @@ async function checkout(user, id, amount) {
   const session = await mongoose.startSession();
   try {
     t = await session.withTransaction(async () => {
-      // Lock both account documents before creating/retrying an external payment.
-      // Admin deletion and tip initiation cannot commit against the same account concurrently.
       for (const id of [o.customer, o.driver].map(String).sort()) {
         const lock = await User.updateOne(
           { _id: id, deletedAt: null },

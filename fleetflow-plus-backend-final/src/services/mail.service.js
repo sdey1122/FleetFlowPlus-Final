@@ -87,7 +87,6 @@ const sendViaSMTP = async (purpose, user, otp, reverifyToken) => {
     `,
   };
 
-  // Include interactive email content when enabled
   if (verify && process.env.AMP_EMAIL_ENABLED === "true") {
     mailOptions.amp = verifyAMPTemplate({
       name: user.name,
@@ -103,7 +102,6 @@ const sendViaSMTP = async (purpose, user, otp, reverifyToken) => {
   }
 };
 
-// Keep the existing signature used by auth.service.js.
 const sendOTP = async (purpose, user, otp, reverifyToken) => {
   if (getEnv().emailDeliveryMode === "remote") {
     return sendViaRelay(purpose, user, otp, reverifyToken);

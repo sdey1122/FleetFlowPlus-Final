@@ -147,7 +147,6 @@ async function update(user, body) {
         "Your profile changed in another session. Refresh and try again.",
       );
   } catch (error) {
-    // Only delete an upload on a confirmed conditional conflict. A database timeout may have committed.
     if (uploaded && error.code === "PROFILE_CHANGED") {
       try {
         await destroy(provider, uploaded);

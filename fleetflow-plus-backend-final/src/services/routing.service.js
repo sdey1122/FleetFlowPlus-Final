@@ -24,7 +24,6 @@ async function request(path, params = {}, body) {
       signal: AbortSignal.timeout(15000),
     });
   } catch (err) {
-    // Never log full URLs, addresses, request bodies, or API keys.
     console.warn(
       "[HeiGIT]",
       apiPath,

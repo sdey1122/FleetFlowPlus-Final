@@ -1,4 +1,3 @@
-// Read and validate positive integer environment variables
 const readInt = (key, fallback) => {
   const value = Number(process.env[key]?.trim() || fallback);
 
@@ -9,7 +8,6 @@ const readInt = (key, fallback) => {
   return value;
 };
 
-// Convert JWT duration into seconds
 const ttl = (value) => {
   const match = /^(\d+)(s|m|h|d)$/.exec(value);
 
@@ -33,7 +31,6 @@ const ttl = (value) => {
   return seconds;
 };
 
-// Read and validate URL
 const readURL = (key, fallback) => {
   const value = process.env[key]?.trim() || fallback;
 
@@ -50,7 +47,6 @@ const readURL = (key, fallback) => {
   }
 };
 
-// Environment configuration
 const getEnv = () => {
   const production = process.env.NODE_ENV === "production";
 
@@ -78,7 +74,6 @@ const getEnv = () => {
     throw new Error("Set EMAIL_DELIVERY_MODE=remote on Render Free");
   }
 
-  // Cookie configuration
   if (
     !["lax", "strict", "none"].includes(sameSite) ||
     (sameSite === "none" && !production)
@@ -86,7 +81,6 @@ const getEnv = () => {
     throw new Error("Invalid COOKIE_SAME_SITE");
   }
 
-  // Production URL security
   if (production && front.protocol !== "https:") {
     throw new Error("Production FRONTEND_URL must be HTTPS");
   }
@@ -95,7 +89,6 @@ const getEnv = () => {
     throw new Error("Production BACKEND_URL must be HTTPS");
   }
 
-  // AMP email requires HTTPS
   if (ampEmailEnabled && ampResendBackend.protocol !== "https:") {
     throw new Error(
       "AMP email requires a publicly accessible HTTPS AMP_RESEND_BACKEND_URL (or BACKEND_URL)",
@@ -113,21 +106,18 @@ const getEnv = () => {
 
     sameSite,
 
-    // JWT configuration
     accessTTL: ttl(process.env.JWT_ACCESS_EXPIRES_IN || "15m"),
 
     refreshTTL: ttl(process.env.JWT_REFRESH_EXPIRES_IN || "7d"),
 
     reverifyTTL: ttl(process.env.JWT_REVERIFY_EXPIRES_IN || "24h"),
 
-    // Dynamic OTP configuration
     otpTTL: readInt("OTP_EXPIRES_IN", 60),
 
     cooldown: readInt("OTP_RESEND_COOLDOWN", 60),
 
     attempts: readInt("OTP_MAX_ATTEMPTS", 5),
 
-    // AMP Email
     ampEmailEnabled,
     ampResendBackend: ampResendBackend.origin,
     emailDeliveryMode,
@@ -135,7 +125,6 @@ const getEnv = () => {
   };
 };
 
-// Validate required environment variables
 const validateEnv = () => {
   const env = getEnv();
 
@@ -147,39 +136,31 @@ const validateEnv = () => {
   ];
 
   const requiredKeys = [
-    // MongoDB
     "MONGODB_URI",
 
-    // Admin
     "ADMIN_EMAIL",
 
-    // Upstash Redis REST
     "UPSTASH_REDIS_REST_URL",
     "UPSTASH_REDIS_REST_TOKEN",
 
-    // SMTP credentials only on the actual sending deployment
     ...(env.emailDeliveryMode === "smtp"
       ? ["EMAIL_HOST", "EMAIL_USER", "EMAIL_PASS", "EMAIL_FROM"]
       : []),
-    // AMP sender identity is public; the SMTP password is not needed on Render
     ...(env.ampEmailEnabled ? ["EMAIL_USER"] : []),
     ...(env.emailDeliveryMode === "remote" ? ["EMAIL_SERVICE_URL"] : []),
     ...(env.emailDeliveryMode === "remote" || env.emailRelayEnabled
       ? ["EMAIL_SERVICE_SECRET"]
       : []),
 
-    // Security secrets
     ...secretKeys,
   ];
 
-  // Check required environment variables
   for (const key of requiredKeys) {
     if (!process.env[key]?.trim()) {
       throw new Error(`Missing ${key}`);
     }
   }
 
-  // Validate security secrets
   if (
     secretKeys.some((key) => Buffer.byteLength(process.env[key]) < 32) ||
     new Set(secretKeys.map((key) => process.env[key])).size !==
@@ -188,7 +169,6 @@ const validateEnv = () => {
     throw new Error("Use four different secrets of at least 32 bytes");
   }
 
-  // Validate Upstash REST URL
   const redisUrl = readURL("UPSTASH_REDIS_REST_URL");
 
   if (redisUrl.protocol !== "https:") {
@@ -223,8 +203,6 @@ const validateEnv = () => {
     }
   }
 
-  // OTP restrictions apply ONLY in production.
-  // Local development allows configurable positive integers.
   if (env.production) {
     if (env.otpTTL !== 60 || env.cooldown !== 60 || env.attempts !== 5) {
       throw new Error(

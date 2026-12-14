@@ -60,7 +60,6 @@ export async function openRazorpay(
   });
 }
 
-// Tips use a separate Razorpay order, never the shipment payment order.
 export async function openDriverTip(
   data: {
     key: string;

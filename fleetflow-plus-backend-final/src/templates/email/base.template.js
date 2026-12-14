@@ -1,6 +1,5 @@
 const { getEnv } = require("../../config/env");
 
-// Prevent HTML injection
 const escapeHTML = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
@@ -33,7 +32,6 @@ const baseTemplate = ({
   actionUrl,
   actionText,
 
-  // Customizable content
   codeLabel = "YOUR SECURITY CODE",
 
   additionalBody = "",

@@ -50,7 +50,6 @@ async function save(id, credits, session) {
 async function debit(id, total, useWallet, session, now = new Date()) {
   const { current } = await load(id, session, now);
   const split = walletSplit(total, useWallet ? rules.balanceOf(current) : 0);
-  // Always write the user record to serialize checkout against admin removal.
   await save(id, rules.spend(current, split.walletUsed), session);
   return split;
 }

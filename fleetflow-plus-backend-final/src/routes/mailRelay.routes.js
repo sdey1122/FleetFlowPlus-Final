@@ -50,7 +50,7 @@ router.post(
     });
     if (!valid)
       throw apiError(401, "RELAY_UNAUTHORIZED", "Invalid relay credentials.");
-    // Atomic replay protection, shared by all Vercel instances.
+
     const reserved = await redis.setIfAbsent(
       `mail-relay:nonce:${nonce}`,
       "1",
@@ -79,7 +79,6 @@ router.post(
   ),
   async (req, res) => {
     const { purpose, user, otp, reverifyToken } = req.body;
-    // Never call sendOTP here: this endpoint always sends directly via SMTP.
     await sendViaSMTP(purpose, user, otp, reverifyToken);
     return res
       .status(200)

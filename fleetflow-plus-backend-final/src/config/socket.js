@@ -15,7 +15,7 @@ const initSocket = (server) => {
       ? ["http://localhost:5173", "http://localhost:5174"]
       : []),
   ]);
-  // Explicit, optional allowlist for a local frontend testing the deployed backend.
+
   if (process.env.LOCAL_FRONTEND_ORIGIN === "http://localhost:5173")
     origins.add("http://localhost:5173");
   io = new Server(server, {
@@ -46,7 +46,7 @@ const initSocket = (server) => {
   });
   return io;
 };
-// Send only an invalidation signal; the REST endpoint enforces recipient access.
+
 const notify = (id) => io?.to(room(id)).emit("notifications:changed");
 const operationsChanged = (id) =>
   io

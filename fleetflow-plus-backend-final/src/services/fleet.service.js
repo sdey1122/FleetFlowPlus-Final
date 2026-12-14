@@ -133,8 +133,6 @@ async function createVehicle(user, b) {
   await Vehicle.init();
   const branch = await routing.reverse(b.branch);
   rules.validateFuel(b.fuelLitres, b.tankLitres);
-  // A unique owner/slot index arbitrates concurrent registrations.
-  // Only the authenticated administrator's own workspace gets unlimited slots.
   const unlimited = user.unlimitedFleet === true;
   for (let attempt = 0; attempt < 8; attempt++) {
     const slot = require("./fleet-slots").nextSlot(
@@ -374,7 +372,6 @@ async function dashboard(user, filters = {}) {
     dispatcher ? [] : driverTipRows(user.id, 0, 5),
     dispatcher
       ? Order.aggregate([
-          // Start at the indexed dispatcher orders, not every paid tip in the database.
           { $match: { dispatcher: staffId } },
           {
             $lookup: {
@@ -647,8 +644,6 @@ async function candidates(user, orderId) {
       })
       .sort((a, b) => a.distanceToPickup - b.distanceToPickup),
     drivers: ds
-      // Available drivers and this dispatcher's assigned drivers only.
-      // Do not expose another dispatcher's ongoing trip locations.
       .filter(
         (d) =>
           !byDriver.has(String(d._id)) ||
@@ -685,7 +680,6 @@ async function candidates(user, orderId) {
       ),
   };
 }
-// Reuse the verified shipment route from checkout. Only the deadhead leg needs another API call.
 const routeCache = new Map();
 async function roadRoutes(o, v) {
   const pickup = o.shipment.pickup;
@@ -842,7 +836,6 @@ async function assign(user, orderId, b) {
           "ASSIGNMENT_CHANGED",
           "Shipment, vehicle or driver changed. Refresh and try again.",
         );
-      // Serialize staff status changes with assignments. The scoped admin workspace can finish existing work but cannot assign for held staff.
       const ownerLock = await User.updateOne(
         { _id: user.id, ...require("./account-status").activeFilter },
         { $inc: { __v: 1 } },
@@ -854,7 +847,6 @@ async function assign(user, orderId, b) {
           "ACCOUNT_ON_HOLD",
           "Activate this dispatcher before assigning new shipments.",
         );
-      // Write locks on BOTH resources serialize concurrent assignments, departure, GPS and releases.
       await User.updateOne(
         { _id: driver._id },
         { $inc: { __v: 1 } },
@@ -1058,7 +1050,7 @@ async function publishLocation(user, b, manual = false) {
         .flatMap((o) => [o.customer, o.dispatcher, o.driver]),
     ];
     if (trackingChanged) trackingChanged(recipients, !result.group.length);
-    else invalidate(recipients); // compatibility for test doubles
+    else invalidate(recipients);
     if (!trackingChanged && !result.group.length) await refreshDispatchers();
   }
   return result.loc;
@@ -1083,7 +1075,6 @@ async function refreshDispatchers() {
   }
 }
 async function manualLocation(user, b) {
-  // A manually selected availability pin must never change the shipment/vehicle GPS.
   const loc = {
     lat: b.lat,
     lon: b.lon,
@@ -1107,7 +1098,6 @@ async function manualLocation(user, b) {
       );
   });
   operationsChanged(user.id);
-  // Invalidation only, not a broadcast of the coordinates or a bell notification.
   try {
     const dispatchers = await User.find({
       role: "dispatcher",
@@ -1163,8 +1153,6 @@ async function advance(user, orderId, b) {
     const op = o.operations;
     const next = rules.nextStatus(o.status, b.event, op.stops.length);
     const at = new Date();
-    // A stop/handover can carry an explicit manual map pin. Never replace an
-    // active manual pin with an incidental GPS reading from a progress form.
     const newManual = b.manualReport === true && b.manualLocation;
     const priorManual =
       op.liveLocation?.source === "manual" ? op.liveLocation : undefined;
@@ -1236,7 +1224,6 @@ async function advance(user, orderId, b) {
         op.assignedAt || o.createdAt || at,
       );
       op.finalFuel = fuel;
-      // Net change is not actual consumption when refuelling occurred.
       op.netFuelChange = rules.round(op.initialFuel - fuel);
     }
     const changed = [];
@@ -1404,7 +1391,6 @@ async function image(user, orderId) {
 }
 async function reposition(user, vehicleId, b) {
   const filter = { _id: id(vehicleId), owner: user.id, activeOrder: null };
-  // Reject unavailable vehicles before using the routing provider, then recheck atomically on write.
   if (!(await Vehicle.findOne(filter).lean()))
     err(
       409,
@@ -1457,7 +1443,6 @@ async function release(user, orderId) {
   await refreshDispatchers();
   return { id: o.id };
 }
-// Customer acknowledgement is optional, including after final approval. No payment changes.
 async function acknowledge(user, orderId) {
   const result = await tx(async (s) => {
     const o = await Order.findOne({

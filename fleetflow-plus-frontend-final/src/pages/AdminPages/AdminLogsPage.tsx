@@ -18,8 +18,10 @@ import {
   TableRow,
   TablePagination,
   Chip,
+  CircularProgress,
+  Tooltip,
 } from "@mui/material";
-import { Download, History } from "lucide-react";
+import { Download, History, FileSpreadsheet, ChartNoAxesCombined, FilterX } from "lucide-react";
 import { toast } from "sonner";
 import { useCustomerData } from "../../hooks/useCustomerData";
 import { useAppDispatch } from "../../hooks/useAppDispatch";
@@ -34,6 +36,7 @@ import {
   adminActionSx,
   adminTableSx,
   tableFrameSx,
+  human,
 } from "../../components/admin/adminStyles";
 import { dateTime } from "../../constants/shipment";
 import FeedbackAlert from "../../components/common/FeedbackAlert";
@@ -54,24 +57,29 @@ export default function AdminLogsPage() {
     search: debounced,
   };
   const q = useCustomerData(fetchAdminLogs, { ...filters, page, limit }, 60000);
-  const dispatch = useAppDispatch(),
-    busy = useAppSelector((s) => Object.keys(s.admin.pending).length > 0);
-  const download = async () => {
+  const dispatch = useAppDispatch();
+  const busy = useAppSelector((s) =>
+    Object.values(s.admin.pending).some((type) => type.startsWith("admin/exportAdminLogs/")),
+  );
+  const [exporting, setExporting] = useState<"xlsx" | "csv" | null>(null);
+  const download = async (format: "xlsx" | "csv") => {
+    if (exporting || busy) return;
+    setExporting(format);
     try {
-      const csv = await dispatch(exportAdminLogs(filters)).unwrap();
-      const url = URL.createObjectURL(
-        new Blob([csv], { type: "text/csv;charset=utf-8" }),
-      );
+      const url = await dispatch(exportAdminLogs({ ...filters, format })).unwrap();
       const a = document.createElement("a");
       a.href = url;
-      a.download = "fleetflow-audit.csv";
+      a.download = `fleetflow-audit-${new Date().toISOString().slice(0, 10)}.${format}`;
+      document.body.appendChild(a);
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast.success("Audit CSV downloaded.");
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast.success(format === "xlsx" ? "Excel audit report downloaded." : "Audit CSV downloaded.");
     } catch (e) {
       toast.error(apiError(e).message);
-    }
+    } finally { setExporting(null); }
   };
+  const exportDisabled = busy || !!exporting || search !== debounced || !!(from && to && from > to);
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
       <Stack
@@ -88,16 +96,21 @@ export default function AdminLogsPage() {
           </Typography>
         </Box>
         <AdminRefreshButton onClick={q.refresh} loading={q.loading} />
-        <Button
-          variant="contained"
-          sx={adminActionSx}
-          disabled={busy}
-          startIcon={<Download size={18} />}
-          onClick={() => void download()}
-        >
-          Export CSV
-        </Button>
       </Stack>
+      <Paper elevation={0} sx={{ ...adminPaper, bgcolor: "#282825", color: "#EAE7DC", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2.5 }}>
+        <Box sx={{ width: 52, height: 52, display: "grid", placeItems: "center", borderRadius: 3, bgcolor: "#D8C3A5", color: "#282825", flexShrink: 0 }}>
+          <ChartNoAxesCombined size={26} strokeWidth={1.7} />
+        </Box>
+        <Box sx={{ flex: "1 1 240px", minWidth: 0 }}>
+          <Typography fontSize="0.68rem" fontWeight={800} letterSpacing=".14em" color="#D8C3A5">AUDIT INTELLIGENCE</Typography>
+          <Typography variant="h6" fontWeight={850}>Export audit report</Typography>
+          <Typography variant="body2" sx={{ color: "#D8C3A5", mt: .5 }}>Excel dashboard, editable charts and a filterable activity ledger. Includes all matching retained records, not just this page (up to 20,000 for Excel).</Typography>
+        </Box>
+        <Stack direction="row" flexWrap="wrap" gap={1} sx={{ width: { xs: "100%", sm: "auto" } }}>
+          <Button variant="contained" disabled={exportDisabled} startIcon={exporting === "xlsx" ? <CircularProgress size={16} color="inherit" /> : <FileSpreadsheet size={18} />} onClick={() => void download("xlsx")} sx={{ ...adminActionSx, height: 42, bgcolor: "#E85A4F", color: "#282825", "&:hover": { bgcolor: "#E98074", boxShadow: "none" }, "&.Mui-disabled": { color: "#D8C3A5", bgcolor: "#625E56" } }}>Download Excel</Button>
+          <Button variant="outlined" disabled={exportDisabled} startIcon={exporting === "csv" ? <CircularProgress size={16} color="inherit" /> : <Download size={18} />} onClick={() => void download("csv")} sx={{ ...adminActionSx, height: 42, borderColor: "#8E8D8A", color: "#EAE7DC", "&:hover": { borderColor: "#D8C3A5", bgcolor: "#FFFFFF0D" }, "&.Mui-disabled": { color: "#8E8D8A", borderColor: "#625E56" } }}>CSV</Button>
+        </Stack>
+      </Paper>
       <Paper elevation={0} sx={adminPaper}>
         <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 2 }}>
           <History size={20} />
@@ -150,10 +163,10 @@ export default function AdminLogsPage() {
               setPage(0);
             }}
           >
-            {["", "admin", "customer", "dispatcher", "driver", "public"].map(
+            {["", "admin", "customer", "dispatcher", "driver", "public", "system"].map(
               (r) => (
                 <MenuItem key={r} value={r}>
-                  {r || "All roles"}
+                  {r ? human(r) : "All roles"}
                 </MenuItem>
               ),
             )}
@@ -170,7 +183,7 @@ export default function AdminLogsPage() {
           >
             {["", "success", "failure"].map((r) => (
               <MenuItem key={r} value={r}>
-                {r || "All outcomes"}
+                {r ? human(r) : "All outcomes"}
               </MenuItem>
             ))}
           </TextField>
@@ -184,6 +197,10 @@ export default function AdminLogsPage() {
             }}
           />
         </Box>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ mb: 2 }}>
+          <Typography variant="body2" color="text.secondary" role="status">{q.data ? `${q.data.total.toLocaleString("en-IN")} matching retained events` : "Retained activity records"}</Typography>
+          <Button size="small" startIcon={<FilterX size={15} />} sx={adminActionSx} disabled={!from && !to && !role && !outcome && !search} onClick={() => { setFrom(""); setTo(""); setRole(""); setOutcome(""); setSearch(""); setPage(0); }}>Clear filters</Button>
+        </Stack>
         {q.error && (
           <FeedbackAlert
             background
@@ -197,7 +214,7 @@ export default function AdminLogsPage() {
         )}
         {q.loading && <AdminLoading initial={!q.data} />}
         <TableContainer sx={tableFrameSx}>
-          <Table size="small" sx={{ ...adminTableSx, minWidth: 1040 }}>
+          <Table size="small" sx={{ ...adminTableSx, minWidth: 1260 }}>
             <TableHead>
               <TableRow>
                 {[
@@ -221,10 +238,10 @@ export default function AdminLogsPage() {
                   <TableCell>{dateTime(l.at)}</TableCell>
                   <TableCell>
                     <Typography variant="body2" fontWeight={700}>
-                      {l.actorName || "Unauthenticated / system"}
+                      {l.actorDisplay || l.actorName || "Unauthenticated / system"}
                     </Typography>
                     <Typography variant="caption">
-                      {l.actorRole} - {l.actorId || "—"}
+                      {l.roleText || human(l.actorRole)}{l.actorReference ? ` · ${l.actorReference}` : ""}
                     </Typography>
                   </TableCell>
                   <TableCell>
@@ -232,21 +249,26 @@ export default function AdminLogsPage() {
                       variant="body2"
                       sx={{ overflowWrap: "anywhere" }}
                     >
-                      {l.description || l.action}
+                      {l.description || l.activity || "Recorded activity"}
                     </Typography>
                   </TableCell>
-                  <TableCell>
-                    <Typography variant="caption">
-                      {l.target || "—"}
-                      {l.scope && ` / ${l.scope}`}
-                    </Typography>
+                  <TableCell sx={{ minWidth: 220, maxWidth: 300 }}>
+                    <Stack gap={.75}>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary" fontWeight={750}>Target</Typography>
+                        <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>{l.targetText || "—"}</Typography>
+                      </Box>
+                      <Box sx={{ pt: .6, borderTop: "1px dashed #DAD5C8" }}>
+                        <Typography variant="caption" color="text.secondary" fontWeight={750}>Workspace / scope</Typography>
+                        <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>{l.scopeText || "—"}</Typography>
+                      </Box>
+                    </Stack>
                   </TableCell>
                   <TableCell>
-                    <Chip
-                      size="small"
-                      color={l.outcome === "success" ? "success" : "error"}
-                      label={`${l.status} ${l.outcome}`}
-                    />
+                    <Tooltip title="HTTP request outcome, not a payment or shipment settlement status">
+                      <Chip size="small" color={l.outcome === "success" ? "success" : l.outcome === "failure" ? "error" : "default"} label={l.outcomeText || human(l.outcome)} sx={{ fontWeight: 750 }} />
+                    </Tooltip>
+                    <Typography display="block" variant="caption" color="text.secondary" sx={{ mt: .6 }}>HTTP {l.status}</Typography>
                   </TableCell>
                   <TableCell>
                     <Typography
@@ -258,7 +280,7 @@ export default function AdminLogsPage() {
                         lineHeight: 1.65,
                       }}
                     >
-                      {l.detailsText || "—"}
+                      {l.detailsText && l.detailsText !== "-" ? l.detailsText : "—"}
                     </Typography>
                   </TableCell>
                   <TableCell>{l.durationMs} ms</TableCell>

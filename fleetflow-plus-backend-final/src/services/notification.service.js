@@ -86,7 +86,6 @@ const security = async (user, title, message) => {
 };
 const list = async (user) => {
   await Notification.init();
-  // Only recover a missing welcome event. Do not write to MongoDB on every poll.
   if (
     user.role !== "admin" &&
     user.isEmailVerified &&

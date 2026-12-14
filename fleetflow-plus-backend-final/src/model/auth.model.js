@@ -41,7 +41,6 @@ const schema = new mongoose.Schema(
       required: true,
     },
 
-    // Existing staff retain access; new staff are explicitly placed on hold at registration.
     staffStatus: { type: String, enum: ["pending", "active", "inactive"] },
     deletedAt: { type: Date, default: null },
     isEmailVerified: {
@@ -101,7 +100,6 @@ const schema = new mongoose.Schema(
   },
 );
 
-// Prevent duplicate phone numbers
 schema.index(
   { phone: 1 },
   {

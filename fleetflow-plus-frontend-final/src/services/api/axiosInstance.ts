@@ -37,7 +37,7 @@ export const waitForRefresh = async () => {
     try {
       await pending;
     } catch {
-      /* Failed refresh does not prevent explicit sign-in or logout. */
+      /* error */
     }
 };
 export const restoreSession = () => {
@@ -65,7 +65,6 @@ export const restoreSession = () => {
   }
   return pending;
 };
-// A request must never be retried using a different account's credentials.
 http.interceptors.request.use(
   (config) => {
     const cfg: ISessionRequestConfig = config;

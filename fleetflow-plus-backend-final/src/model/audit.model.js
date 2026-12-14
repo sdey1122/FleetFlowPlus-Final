@@ -10,6 +10,8 @@ const schema = new mongoose.Schema(
     method: String,
     target: String,
     scope: String,
+    scopeName: String,
+    targetLabel: String,
     status: Number,
     outcome: String,
     details: mongoose.Schema.Types.Mixed,

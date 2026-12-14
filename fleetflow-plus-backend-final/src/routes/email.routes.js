@@ -29,7 +29,6 @@ const ampCors = (req, res, next) => {
   res.vary("Origin");
   res.vary("AMP-Email-Sender");
 
-  // Gmail origin for legacy AMP CORS requests
   if (origin) {
     if (origin !== "https://mail.google.com") {
       return next(apiError(403, "INVALID_ORIGIN", "Invalid origin."));
@@ -44,14 +43,12 @@ const ampCors = (req, res, next) => {
     }
   }
 
-  // AMP CORS version 2
   if (sender && sender === expectedSender) {
     res.set("AMP-Email-Allow-Sender", sender);
 
     return next();
   }
 
-  // AMP CORS version 1
   if (
     !sender &&
     origin === "https://mail.google.com" &&
@@ -92,7 +89,6 @@ router.post(
     next();
   },
 
-  // Prevent repeated requests for the same account
   rateLimit("amp-resend-account", 5, 600, (req) => req.reverifyClaims.sub),
 
   async (req, res) => {

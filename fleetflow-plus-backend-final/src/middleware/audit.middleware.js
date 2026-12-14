@@ -1,6 +1,6 @@
 const Audit = require("../model/audit.model");
 const { expiry } = require("../services/audit-rules");
-// Only mutation metadata, never passwords, tokens, OTPs, card details, uploaded images or raw request bodies.
+
 module.exports = (req, res, next) => {
   const path = req.originalUrl.split("?")[0];
   if (
@@ -27,6 +27,15 @@ module.exports = (req, res, next) => {
       "event",
       "active",
       "amount",
+      "capacityKg",
+      "refuelCount",
+      "condition",
+      "weight",
+      "length",
+      "width",
+      "height",
+      "manualReport",
+      "confirmRefuelPlan",
     ])
       if (["string", "number", "boolean"].includes(typeof req.body?.[k]))
         details[k] =
@@ -36,12 +45,45 @@ module.exports = (req, res, next) => {
     if (body?.code && typeof body.code === "string")
       details.errorCode = body.code;
     if (req.auditDetails) Object.assign(details, req.auditDetails);
+    const data = body?.data;
+    if (/\/receipts\/verify$/.test(path) && typeof data?.valid === "boolean")
+      details.receiptMatch = data.valid;
+    if (/\/shipments\/orders(?:\/|$)/.test(path)) {
+      const paymentStatus = data?.order?.paymentStatus || data?.paymentStatus;
+      if (typeof paymentStatus === "string")
+        details.paymentStatus = paymentStatus;
+    }
+    const created = /\/vehicles$/.test(path)
+      ? data
+      : /\/shipments\/orders$/.test(path)
+        ? data?.order
+        : /\/quotes$/.test(path)
+          ? data
+          : null;
     const target =
-      req.params?.id ||
-      [...path.matchAll(/\/([a-f0-9]{24})(?=\/|$)/gi)].at(-1)?.[1] ||
+      created?.id ||
+      created?._id ||
+      path.match(
+        /\/(?:orders|vehicles|users|notifications)\/([a-f0-9]{24})(?=\/|$)/i,
+      )?.[1] ||
+      (/\/receipts\/verify$/.test(path) &&
+      /^[a-f0-9]{24}$/i.test(String(req.body?.orderId))
+        ? req.body.orderId
+        : undefined) ||
+      (/\/auth\/|\/profile(?:\/|$)|\/location\/(?:manual|trip-manual)$/.test(
+        path,
+      )
+        ? actor?.id
+        : undefined) ||
       "";
+    const targetLabel =
+      created?.registration ||
+      created?.number ||
+      (/\/users\/[a-f0-9]{24}/i.test(path) ? data?.user?.name : undefined) ||
+      (target && String(target) === String(actor?.id)
+        ? actor?.name
+        : undefined);
     const status = res.statusCode;
-    // Keep API behavior intact on audit database outage; surface failure to server logs.
     void Audit.create({
       at,
       expiresAt: expiry(at),
@@ -52,7 +94,16 @@ module.exports = (req, res, next) => {
       action: path.replace(/\/[a-f0-9]{24}(?=\/|$)/gi, "/:id"),
       method: req.method,
       target,
-      scope: req.auditActor ? req.user?.id : undefined,
+      scope: req.auditActor
+        ? req.params?.dispatcherId ||
+          [...path.matchAll(/\/dispatchers\/([a-f0-9]{24})/gi)].at(-1)?.[1] ||
+          req.user?.id
+        : undefined,
+      scopeName:
+        req.auditActor && req.user !== req.auditActor
+          ? req.user?.name
+          : undefined,
+      targetLabel,
       status,
       outcome: status < 400 ? "success" : "failure",
       details,

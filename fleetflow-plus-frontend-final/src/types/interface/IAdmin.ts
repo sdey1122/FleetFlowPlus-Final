@@ -81,6 +81,9 @@ export interface IAdminQuery {
   from?: string;
   to?: string;
 }
+export interface IAdminExportQuery extends IAdminQuery {
+  format: "xlsx" | "csv";
+}
 export interface IAdminDetail {
   user: IAdminUser;
   finance: IAdminFinance;
@@ -122,6 +125,13 @@ export interface IAuditEvent {
   details?: Record<string, unknown>;
   description?: string;
   detailsText?: string;
+  activity?: string;
+  targetText?: string;
+  scopeText?: string;
+  actorDisplay?: string;
+  actorReference?: string;
+  roleText?: string;
+  outcomeText?: string;
   durationMs: number;
 }
 export interface IAdminChange {

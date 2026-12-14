@@ -50,8 +50,6 @@ export default function DispatchCandidateMap({
       ? vehicle.assignedDriverId === d.id
       : d.fresh && !d.activeVehicleId;
   const ready = located.filter((d) => canSelect(d) && d.fresh).length;
-  // Multiple drivers may share the exact same parking position (especially in a demo).
-  // One popup lists them all without inventing offset coordinates.
   const grouped = new Map<string, typeof located>();
   for (const d of located) {
     const key = d.point.join(":");

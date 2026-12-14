@@ -122,7 +122,6 @@ const dialogPaperSx = {
   bgcolor: c.paper,
   border: `1px solid ${c.line}`,
   boxShadow: "0 24px 80px rgba(40,40,37,0.2)",
-  // Let long forms scroll inside the dialog, including on short screens.
   overflowY: "auto",
 } as const;
 const dialogContentSx = {
@@ -327,7 +326,6 @@ export default function VehiclePage() {
         boxSizing: "border-box",
       }}
     >
-      {/* Hero */}
       <Paper
         elevation={0}
         sx={{
@@ -462,7 +460,6 @@ export default function VehiclePage() {
         </FeedbackAlert>
       )}
 
-      {/* Fleet summary: these are derived locally, not additional API requests. */}
       <Box
         sx={{
           display: "grid",
@@ -549,7 +546,6 @@ export default function VehiclePage() {
         ))}
       </Box>
 
-      {/* Search controls use actual container width, not viewport breakpoints. */}
       {unlimited && (
         <Paper elevation={0} sx={sectionSx}>
           <Stack direction="row" alignItems="center" gap={1.25} sx={{ mb: 2 }}>
@@ -740,7 +736,6 @@ export default function VehiclePage() {
         </Typography>
       </Stack>
 
-      {/* Vehicle inventory */}
       <Box
         sx={{
           display: "grid",
@@ -1277,7 +1272,6 @@ export default function VehiclePage() {
         </Paper>
       )}
 
-      {/* Register vehicle */}
       <Dialog
         open={open}
         onClose={closeRegister}
@@ -1431,7 +1425,6 @@ export default function VehiclePage() {
         </Box>
       </Dialog>
 
-      {/* Fuel report */}
       <Dialog
         open={Boolean(edit)}
         onClose={closeFuel}
@@ -1592,7 +1585,6 @@ export default function VehiclePage() {
         </Box>
       </Dialog>
 
-      {/* Parked location */}
       <Dialog
         open={Boolean(moving)}
         onClose={closePosition}

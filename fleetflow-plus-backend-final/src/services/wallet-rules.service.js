@@ -39,7 +39,6 @@ function spend(credits, amount) {
     })
     .filter((c) => c.amount > 0);
 }
-// Rebuild legacy balance from original chronological credits/debits (before expiry existed).
 function legacyCredits(balance, orders, now) {
   let credits = [];
   const events = orders
@@ -62,8 +61,7 @@ function legacyCredits(balance, orders, now) {
     credits.push(credit("legacy-unmatched", balance - derived, now));
   return active(credits, now);
 }
-// Refunds are the only source of credit; every wallet debit is persisted on its order.
-// A debit on a pending checkout is already allocated and is included in used credit.
+
 function creditTotals(balance, issued, used) {
   const refundedCredit = issued || 0,
     usedCredit = used || 0;

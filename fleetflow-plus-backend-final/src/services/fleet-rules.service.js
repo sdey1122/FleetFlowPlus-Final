@@ -89,7 +89,6 @@ const fresh = (loc, now = Date.now()) => {
   const age = now - new Date(loc.at).getTime();
   return age >= 0 && age <= (loc.source === "manual" ? 12 * 60 : 15) * 60000;
 };
-// Calendar-duration estimate from assignment; not a promise or automatic delivery.
 function deliveryWindow(km, assignedAt) {
   const minDays = Math.min(6, Math.max(2, Math.ceil(km / 350)));
   const maxDays = Math.min(7, minDays + 1);

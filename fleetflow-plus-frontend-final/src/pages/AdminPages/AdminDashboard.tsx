@@ -175,7 +175,6 @@ export default function AdminDashboard() {
               overflow: "hidden",
             }}
           >
-            {/* Section heading */}
             <Stack
               direction={{ xs: "column", sm: "row" }}
               justifyContent="space-between"
@@ -220,7 +219,6 @@ export default function AdminDashboard() {
                 </Typography>
               </Box>
 
-              {/* Total accounts */}
               <Box
                 sx={{
                   minWidth: 155,
@@ -276,7 +274,6 @@ export default function AdminDashboard() {
               </Box>
             </Stack>
 
-            {/* Account statistics grid */}
             <Box
               sx={{
                 display: "grid",
@@ -375,7 +372,6 @@ export default function AdminDashboard() {
                       },
                     }}
                   >
-                    {/* Icon and status */}
                     <Stack
                       direction="row"
                       justifyContent="space-between"
@@ -430,7 +426,6 @@ export default function AdminDashboard() {
                       </Stack>
                     </Stack>
 
-                    {/* Account count */}
                     <Typography
                       sx={{
                         mt: 2.5,
@@ -466,7 +461,6 @@ export default function AdminDashboard() {
                       {statusTheme.label} accounts
                     </Typography>
 
-                    {/* Distribution indicator */}
                     <Box
                       sx={{
                         height: 5,
@@ -506,7 +500,6 @@ export default function AdminDashboard() {
               })}
             </Box>
 
-            {/* Empty state */}
             {d.accounts.length === 0 && (
               <Stack
                 alignItems="center"
@@ -529,7 +522,6 @@ export default function AdminDashboard() {
               </Stack>
             )}
 
-            {/* Status legend */}
             <Stack
               direction="row"
               justifyContent="center"

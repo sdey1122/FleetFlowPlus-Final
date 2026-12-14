@@ -10,7 +10,9 @@ const { apiError } = require("../utils/apiResponse");
 const { operationsChanged, disconnectUser } = require("../config/socket");
 const { randomUUID, randomBytes } = require("node:crypto");
 const { range, csvCell } = require("./audit-rules");
-const { describe } = require("./audit-description");
+const { enrich } = require("./audit-display");
+const { buildWorkbook, fmtDate } = require("./audit-workbook");
+const auditModels = { account: User, vehicle: Vehicle, shipment: Order };
 const { accountReference } = require("../utils/accountReference");
 const roles = ["customer", "dispatcher", "driver"];
 const oid = (id) => {
@@ -419,7 +421,7 @@ async function change(actor, id, action) {
             "WALLET_CREDIT",
             "Resolve remaining valid refund credit before deleting this account.",
           );
-        // Tombstone preserves shipment, tax and payment references; revoke login and release unique credentials.
+
         cleanupIds = [
           ...new Set(
             [...(u.profileImageCleanup || []), u.profileImagePublicId].filter(
@@ -438,7 +440,7 @@ async function change(actor, id, action) {
         u.profileImage = "";
         u.driverLocation = undefined;
       } else u.staffStatus = action;
-      // updateOne avoids required phone validation on deliberately anonymized tombstones.
+
       const set =
         action === "delete"
           ? {
@@ -529,14 +531,16 @@ async function logs(q) {
     Audit.countDocuments(f),
   ]);
   return {
-    items: items.map((row) => ({ ...row, ...describe(row) })),
+    items: await enrich(items, auditModels),
     total,
     page,
     limit,
   };
 }
-async function exportLogs(q, res, actor) {
-  const f = auditFilter(q);
+const EXCEL_LIMIT = 20000;
+const XLSX_TYPE =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+async function recordExport(actor, q, format, count) {
   const at = new Date();
   await Audit.create({
     at,
@@ -548,64 +552,133 @@ async function exportLogs(q, res, actor) {
     method: "GET",
     status: 200,
     outcome: "success",
-    details: { from: q.from || "default", to: q.to || "default" },
+    details: {
+      format: format.toUpperCase(),
+      records: count,
+      from: q.from || "Default retained period",
+      to: q.to || "Current time",
+    },
     durationMs: 0,
-  });
+  }).catch((e) =>
+    console.error("Audit export logging failed", e.code || e.name),
+  );
+}
+async function exportLogs(q, res, actor) {
+  const f = auditFilter(q);
+  const format = q.format || "csv";
+  if (!["xlsx", "csv"].includes(format))
+    throw apiError(400, "INVALID_EXPORT_FORMAT", "Choose Excel or CSV.");
+  const name = `fleetflow-audit-${new Date().toISOString().slice(0, 10)}`;
+  if (format === "xlsx") {
+    const rows = await Audit.find(f)
+      .sort({ at: -1, _id: -1 })
+      .limit(EXCEL_LIMIT + 1)
+      .lean();
+    if (rows.length > EXCEL_LIMIT)
+      throw apiError(
+        413,
+        "AUDIT_EXPORT_LIMIT",
+        "Excel exports support up to 20,000 events. Narrow your date range or use CSV for the full export.",
+      );
+    const records = await enrich(rows, auditModels);
+    const workbook = buildWorkbook(records, {
+      from: f.at.$gte,
+      to: f.at.$lte,
+      filters: {
+        role: String(q.role || "").slice(0, 100),
+        outcome: String(q.outcome || "").slice(0, 100),
+        search: String(q.search || "").slice(0, 100),
+      },
+    });
+    await recordExport(actor, q, format, records.length);
+    if (res.destroyed) return;
+    res.set({
+      "Content-Type": XLSX_TYPE,
+      "Content-Disposition": `attachment; filename="${name}.xlsx"`,
+      "Cache-Control": "no-store",
+    });
+    return res.send(workbook);
+  }
+
   res.set({
     "Content-Type": "text/csv; charset=utf-8",
-    "Content-Disposition": 'attachment; filename="fleetflow-audit.csv"',
+    "Content-Disposition": `attachment; filename="${name}.csv"`,
     "Cache-Control": "no-store",
   });
-  const keys = [
-    "at",
-    "actorId",
-    "actorName",
-    "actorRole",
-    "action",
-    "method",
-    "target",
-    "scope",
-    "status",
-    "outcome",
-    "durationMs",
-    "description",
-    "details",
+  const headers = [
+    "Time (IST)",
+    "Actor",
+    "Role",
+    "Account reference",
+    "Activity",
+    "Target",
+    "Scope",
+    "Outcome",
+    "HTTP status",
+    "Details",
+    "Duration (ms)",
   ];
-  res.write("\uFEFF" + keys.map(csvCell).join(",") + "\r\n");
+  const write = async (line) => {
+    if (res.destroyed) return false;
+    if (!res.write(line))
+      await new Promise((resolve) => {
+        const done = () => {
+          res.off("drain", done);
+          res.off("close", done);
+          resolve();
+        };
+        res.once("drain", done);
+        res.once("close", done);
+        if (res.destroyed) done();
+      });
+    return !res.destroyed;
+  };
   const cursor = Audit.find(f).sort({ at: -1, _id: -1 }).lean().cursor();
-  try {
-    for await (const row of cursor) {
-      if (res.destroyed) break;
-      const description = describe(row);
-      const line =
-        keys
-          .map((k) =>
-            csvCell(
-              k === "details"
-                ? description.detailsText
-                : k === "description"
-                  ? description.description
-                  : k === "at"
-                    ? new Date(row[k]).toISOString()
-                    : row[k],
-            ),
-          )
-          .join(",") + "\r\n";
-      if (!res.write(line))
-        await new Promise((resolve) => {
-          const done = () => {
-            res.off("drain", done);
-            res.off("close", done);
-            resolve();
-          };
-          res.once("drain", done);
-          res.once("close", done);
-          if (res.destroyed) done();
-        });
+  let count = 0,
+    batch = [];
+  const flush = async () => {
+    for (const r of await enrich(batch, auditModels)) {
+      if (
+        !(await write(
+          [
+            fmtDate(r.at),
+            r.actorDisplay,
+            r.roleText,
+            r.actorReference || "-",
+            r.activity,
+            r.targetText,
+            r.scopeText,
+            r.outcomeText,
+            r.status,
+            r.detailsText,
+            r.durationMs,
+          ]
+            .map(csvCell)
+            .join(",") + "\r\n",
+        ))
+      )
+        return false;
+      count++;
     }
+    batch = [];
+    return true;
+  };
+  try {
+    if (!(await write("\uFEFF" + headers.map(csvCell).join(",") + "\r\n")))
+      return;
+    for await (const r of cursor) {
+      if (res.destroyed) return;
+      batch.push(r);
+      if (batch.length >= 250 && !(await flush())) return;
+    }
+    if (batch.length && !(await flush())) return;
+    await recordExport(actor, q, format, count);
+    if (!res.destroyed) res.end();
+  } catch (error) {
+    if (res.headersSent) res.destroy(error);
+    else throw error;
   } finally {
     await cursor.close();
-    res.end();
   }
 }
 

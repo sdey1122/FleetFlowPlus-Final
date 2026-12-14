@@ -4,7 +4,7 @@ import { apiError } from "../../services/helper/errors";
 import { checkedRequest } from "./requestGuard";
 import type { IApiError } from "../../types/interface/IApiError";
 import type { IResourceRequest } from "../../types/interface/IResourceRequest";
-import type { IAdminQuery } from "../../types/interface/IAdmin";
+import type { IAdminQuery, IAdminExportQuery } from "../../types/interface/IAdmin";
 export const fetchAdminDispatchers = createAsyncThunk<
   Awaited<ReturnType<typeof adminApi.dispatchers>>,
   IResourceRequest<void>,
@@ -128,18 +128,19 @@ export const deleteAdminAccount = createAsyncThunk<
   },
 );
 export const exportAdminLogs = createAsyncThunk<
-  Awaited<ReturnType<typeof adminApi.exportLogs>>,
-  IAdminQuery,
+  string,
+  IAdminExportQuery,
   { rejectValue: IApiError }
 >(
   "admin/exportAdminLogs",
   async (arg, { signal, getState, rejectWithValue }) => {
     try {
-      return await checkedRequest(
+      const blob = await checkedRequest(
         () => adminApi.exportLogs(arg, signal),
         getState,
         signal,
       );
+      return URL.createObjectURL(blob);
     } catch (error) {
       return rejectWithValue(apiError(error));
     }
